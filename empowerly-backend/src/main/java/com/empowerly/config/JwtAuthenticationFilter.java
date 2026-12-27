@@ -31,7 +31,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // Skip JWT authentication for public endpoints
         String path = request.getRequestURI();
         if (path.startsWith("/api/auth/") ||
-                path.startsWith("/api/chatbot/") ||
                 path.equals("/api/contact/submit") ||
                 path.startsWith("/ws/")) {
             filterChain.doFilter(request, response);

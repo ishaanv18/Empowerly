@@ -820,7 +820,7 @@ VITE_API_URL=http://localhost:8080/api
 4. **Deploy**
    - Click **Create Web Service**
    - Render will build and deploy your Docker container
-   - Copy the deployed URL (e.g., `https://empowerly-backend.onrender.com`)
+   - Copy the deployed URL (e.g., `https://empowerly.onrender.com`)
 
 ### **Frontend Deployment (Vercel)**
 
@@ -1277,7 +1277,7 @@ SOFTWARE.
 ### **Project Links**
 - **Repository**: [GitHub - Empowerly](https://github.com/ishaanv18/Empowerly)
 - **Live Demo**: [Empowerly on Vercel](https://empowerly.vercel.app)
-- **API Documentation**: [Swagger Docs](https://empowerly-backend.onrender.com/swagger-ui.html)
+- **API Documentation**: [Swagger Docs](https://empowerly.onrender.com/swagger-ui.html)
 
 ### **Support**
 For support, email ishaan.verma36@gmail.com or create an issue on GitHub.

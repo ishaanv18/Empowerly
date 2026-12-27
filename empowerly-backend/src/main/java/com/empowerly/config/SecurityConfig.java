@@ -26,7 +26,7 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     @Value("${cors.allowed.origins}")
-    private String allowedOrigins;
+    private String[] allowedOrigins;
 
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
@@ -39,7 +39,6 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/chatbot/**").permitAll()
                         .requestMatchers("/api/contact/submit").permitAll() // Only sending is public; reading needs an admin
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/attendance/**").authenticated()
@@ -60,7 +59,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
+        configuration.setAllowedOrigins(Arrays.asList(allowedOrigins));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);

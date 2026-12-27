@@ -42,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.data.mongodb.uri=mongodb://localhost:1/test?serverSelectionTimeoutMS=200",
         "jwt.secret=test-only-secret-test-only-secret-test-only-secret-test-only-secret",
+        "cors.allowed.origins=http://localhost:5173, https://app.example.com",
         "brevo.api.key=test", "groq.api.key=test" })
 @AutoConfigureMockMvc
 class MeetingAccessTest {
@@ -130,6 +131,22 @@ class MeetingAccessTest {
     void connectingNeedsASignIn(String header) {
         String value = header.equals("Bearer DELETED") ? "Bearer " + token("deleted-user") : header;
         assertThrows(ExecutionException.class, () -> connect(value, new Line()).get(5, TimeUnit.SECONDS));
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "https://app.example.com,true", "http://localhost:5173,true", "https://evil.example.com,false" })
+    void onlyOurSitesOpenCalls(String origin, boolean allowed) throws Exception {
+        WebSocketHttpHeaders handshake = new WebSocketHttpHeaders();
+        handshake.setOrigin(origin);
+        StompHeaders headers = new StompHeaders();
+        headers.add("Authorization", "Bearer " + token("guest"));
+        CompletableFuture<StompSession> opening = client.connectAsync("ws://localhost:" + port + "/ws/websocket",
+                handshake, headers, new Line());
+        if (allowed) {
+            opening.get(5, TimeUnit.SECONDS).disconnect();
+        } else {
+            assertThrows(ExecutionException.class, () -> opening.get(5, TimeUnit.SECONDS));
+        }
     }
 
     @ParameterizedTest

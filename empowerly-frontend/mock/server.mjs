@@ -155,7 +155,7 @@ const server = http.createServer(async (req, res) => {
     for (const [m, re, fn] of R) {
       const hit = m === req.method && url.pathname.match(re)
       if (!hit) continue
-      if (!u && !/^\/api\/(auth\/|contact\/submit$|chatbot\/)/.test(url.pathname)) throw blank403()
+      if (!u && !/^\/api\/(auth\/|contact\/submit$)/.test(url.pathname)) throw blank403()
       const call = `${m} ${url.pathname.slice(4)}`
       if (STAFF.some((r) => r.test(call))) staff(u)
       if (BOSS.some((r) => r.test(call))) boss(u)
