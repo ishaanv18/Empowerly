@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "web", "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe", "runtimeArgs": ["empowerly-frontend/node_modules/vite/bin/vite.js", "empowerly-frontend"], "port": 5173 }
+  ]
+}

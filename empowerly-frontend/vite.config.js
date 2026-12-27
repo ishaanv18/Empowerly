@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  define: {
-    global: 'globalThis',
-  },
+  // sockjs-client expects a Node-style global.
+  define: { global: 'globalThis' },
+  // The backend only accepts browser requests from port 5173, so never drift to another one.
+  server: { port: 5173, strictPort: true },
 })

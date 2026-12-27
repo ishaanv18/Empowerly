@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { api } from '../../lib/api'
+import { useApi } from '../../lib/useApi'
+import { date, dayMonth, daysBetween, isoDay, plural, words } from '../../lib/format'
+import { Area, Avatar, Button, Empty, Field, Load, Modal, PageHead, Panel, Select, Status, Table, Tabs, useAction, useConfirm } from '../../ui'
+import { LeaveSquares } from './Today'
+
+const KEY = { CASUAL_LEAVE: 'casual', SICK_LEAVE: 'sick', PAID_LEAVE: 'paid' }
+const blank = { leaveType: 'CASUAL_LEAVE', startDate: '', endDate: '', reason: '' }
+
+export function MyLeave() {
+  const balance = useApi(() => api.leave.balance())
+  const mine = useApi(() => api.leave.mine())
+  const [open, setOpen] = useState(false)
+  const [f, setF] = useState(blank)
+  const [run, busy] = useAction()
+  const [ask, confirm] = useConfirm()
+  const set = (k) => ({ value: f[k], required: true, onChange: (e) => setF({ ...f, [k]: e.target.value }) })
+  const days = Math.max(0, daysBetween(f.startDate, f.endDate))
+  const k = KEY[f.leaveType]
+  const left = balance.data ? balance.data[`${k}LeaveTotal`] - balance.data[`${k}LeaveUsed`] : null
+
+  const apply = async (e) => {
+    e.preventDefault()
+    if (await run('apply', () => api.leave.apply(f), 'Request sent to HR.')) { setOpen(false); setF(blank); mine.reload() }
+  }
+  const withdraw = async (l) => {
+    if (!(await ask({ title: 'Withdraw this request?', body: `${words(l.leaveType)}, ${dayMonth(l.startDate)} to ${dayMonth(l.endDate)}.`, label: 'Withdraw request', danger: true }))) return
+    if (await run(l.id, () => api.leave.revoke(l.id), 'Request withdrawn.')) mine.reload()
+  }
+  return (
+    <>
+      <PageHead title="Leave"><Button onClick={() => setOpen(true)}>Apply for leave</Button></PageHead>
+      <Panel title="Left this year"><Load of={balance}>{(b) => <LeaveSquares b={b} />}</Load></Panel>
+      <Panel title="Your requests">
+        <Load of={mine} empty={<Empty title="No requests yet">When you apply, you can follow the answer here.</Empty>}>
+          {(ls) => <Table head={['Type', 'From', 'To', 'Days', 'Answer', 'Remark', '']} rows={ls.map((l) => ({ key: l.id, cells: [<>{words(l.leaveType)}{l.isUnpaid && ', unpaid'}</>, date(l.startDate), date(l.endDate), l.numberOfDays, <Status value={l.status} />, l.hrRemarks?.trim() || '–', l.status === 'PENDING' && <Button small kind="quiet" busy={busy === l.id} onClick={() => withdraw(l)}>Withdraw</Button>] }))} />}
+        </Load>
+      </Panel>
+      <Modal open={open} onClose={() => setOpen(false)} title="Apply for leave">
+        <form onSubmit={apply}>
+          <Select label="Type" options={['CASUAL_LEAVE', 'SICK_LEAVE', 'PAID_LEAVE']} {...set('leaveType')} />
+          <div className="row">
+            <Field label="First day" type="date" {...set('startDate')} onChange={(e) => setF({ ...f, startDate: e.target.value, endDate: f.endDate < e.target.value ? e.target.value : f.endDate })} />
+            <Field label="Last day" type="date" min={f.startDate || isoDay()} {...set('endDate')} />
+          </div>
+          <Area label="Reason" rows={3} {...set('reason')} />
+          {days > 0 && left !== null && <p className={days > left ? 'form-error' : ''}>{days > left ? `${plural(days, 'day')} is more than the ${left} you have left, so all of it will be unpaid.` : `${plural(days, 'day')}, leaving ${left - days} of this type. Weekends count.`}</p>}
+          <Button type="submit" busy={busy === 'apply'}>Send request</Button>
+        </form>
+      </Modal>
+      {confirm}
+    </>
+  )
+}
+
+export function LeaveRequests() {
+  const all = useApi(() => api.leave.all(), [], { every: 60000 })
+  const [tab, setTab] = useState('PENDING')
+  const [run, busy] = useAction()
+  const [ask, confirm] = useConfirm()
+  const answer = async (l, yes) => {
+    const note = await ask({ title: yes ? `Approve leave for ${l.userName}?` : `Decline leave for ${l.userName}?`, body: `${words(l.leaveType)}, ${plural(l.numberOfDays, 'day')} from ${dayMonth(l.startDate)}.`, note: yes ? 'Remark (optional)' : 'Reason', required: !yes, label: yes ? 'Approve leave' : 'Decline leave', danger: !yes })
+    if (note === false) return
+    if (await run(l.id, () => (yes ? api.leave.approve : api.leave.reject)(l.id, note.trim() || (yes ? '' : 'No reason given')), yes ? 'Leave approved.' : 'Leave declined.')) all.reload()
+  }
+  const pending = all.data?.filter((l) => l.status === 'PENDING').length
+  return (
+    <>
+      <PageHead title="Leave requests" />
+      <Tabs value={tab} onChange={setTab} options={[['PENDING', 'Waiting', pending], ['APPROVED', 'Approved'], ['REJECTED', 'Declined']]} />
+      <Load of={all}>
+        {(ls) => {
+          const rows = ls.filter((l) => l.status === tab).sort((a, b) => (tab === 'PENDING' ? 1 : -1) * String(a.createdAt).localeCompare(String(b.createdAt)))
+          return rows.length ? (
+            <ul className="requests">
+              {rows.map((l) => (
+                <li key={l.id}>
+                  <Avatar name={l.userName || '?'} />
+                  <div>
+                    <strong>{l.userName || 'Deleted account'}</strong>
+                    <span>{words(l.leaveType)}{l.isUnpaid && ', unpaid'}. {date(l.startDate)} to {date(l.endDate)}, {plural(l.numberOfDays, 'day')}</span>
+                    <p>{l.reason}</p>
+                    {l.hrRemarks?.trim() && <p>{l.approvedBy}: {l.hrRemarks}</p>}
+                  </div>
+                  {tab === 'PENDING' && <div className="actions"><Button small kind="quiet" disabled={busy === l.id} onClick={() => answer(l, false)}>Decline</Button><Button small busy={busy === l.id} onClick={() => answer(l, true)}>Approve</Button></div>}
+                </li>
+              ))}
+            </ul>
+          ) : <Empty title={tab === 'PENDING' ? 'All answered' : 'Nothing here yet'}>{tab === 'PENDING' && 'New requests show up here.'}</Empty>
+        }}
+      </Load>
+      {confirm}
+    </>
+  )
+}
