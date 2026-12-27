@@ -9,6 +9,7 @@ import com.empowerly.repository.MeetingParticipantRepository;
 import com.empowerly.repository.MeetingRepository;
 import com.empowerly.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -96,9 +97,25 @@ public class MeetingService {
                 .collect(Collectors.toList());
     }
 
-    public MeetingResponse getMeetingById(String meetingId) {
+    /** The host, anyone invited, and anyone who came in through the link. */
+    private boolean isMember(Meeting meeting, String userId) {
+        return userId.equals(meeting.getHostId())
+                || (meeting.getParticipantIds() != null && meeting.getParticipantIds().contains(userId))
+                || participantRepository.findByMeetingIdAndUserId(meeting.getId(), userId).isPresent();
+    }
+
+    /** Whether this person may use the meeting's live call channel. */
+    public boolean isMember(String meetingId, String userId) {
+        return meetingRepository.findById(meetingId).map(m -> isMember(m, userId)).orElse(false);
+    }
+
+    public MeetingResponse getMeetingById(String meetingId, String userId) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new RuntimeException("Meeting not found"));
+        // The response carries the join link, so an id alone must not be enough to read it
+        if (!isMember(meeting, userId)) {
+            throw new AccessDeniedException("You are not part of this meeting");
+        }
         return convertToResponse(meeting);
     }
 
@@ -108,9 +125,12 @@ public class MeetingService {
         return convertToResponse(meeting);
     }
 
-    public void inviteParticipants(String meetingId, List<String> userIds) {
+    public void inviteParticipants(String meetingId, List<String> userIds, String requesterId) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new RuntimeException("Meeting not found"));
+        if (!requesterId.equals(meeting.getHostId())) {
+            throw new AccessDeniedException("Only the host can invite people");
+        }
 
         List<String> currentParticipants = meeting.getParticipantIds();
         if (currentParticipants == null) {
@@ -132,9 +152,14 @@ public class MeetingService {
         meetingRepository.save(meeting);
     }
 
-    public void joinMeeting(String meetingId, String userId) {
+    public void joinMeeting(String meetingId, String userId, String meetingLink) {
         Meeting meeting = meetingRepository.findById(meetingId)
                 .orElseThrow(() -> new RuntimeException("Meeting not found"));
+        // People who weren't invited need the link, not just the id
+        boolean hasLink = meetingLink != null && meetingLink.equals(meeting.getMeetingLink());
+        if (!hasLink && !isMember(meeting, userId)) {
+            throw new AccessDeniedException("You need an invitation or the meeting link");
+        }
 
         // Update meeting status if first participant
         if (meeting.getStatus() == Meeting.MeetingStatus.SCHEDULED) {
@@ -219,7 +244,14 @@ public class MeetingService {
                 null);
     }
 
-    public void updateParticipantStatus(String meetingId, String userId, String status) {
+    public void updateParticipantStatus(String meetingId, String userId, String status, String requesterId) {
+        if (!requesterId.equals(userId)) {
+            throw new AccessDeniedException("You can only answer your own invitation");
+        }
+        // Joining and leaving have their own endpoints
+        if (!"ACCEPTED".equals(status) && !"DECLINED".equals(status)) {
+            throw new AccessDeniedException("An invitation can only be accepted or declined");
+        }
         MeetingParticipant participant = participantRepository
                 .findByMeetingIdAndUserId(meetingId, userId)
                 .orElseThrow(() -> new RuntimeException("Participant not found"));

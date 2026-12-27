@@ -859,8 +859,7 @@ Register a new user and send OTP.
   "name": "John Doe",
   "email": "john@example.com",
   "password": "SecurePass123",
-  "department": "Engineering",
-  "role": "EMPLOYEE"
+  "department": "Engineering"
 }
 ```
 

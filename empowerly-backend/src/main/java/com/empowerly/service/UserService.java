@@ -49,6 +49,37 @@ public class UserService {
         }
 
         @Transactional
+        public User changeRole(String userId, User.Role role, String adminId) {
+                // Stops an admin from locking the company out by demoting the last admin: themselves.
+                if (userId.equals(adminId)) {
+                        throw new RuntimeException("You can't change your own role");
+                }
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new RuntimeException("User not found"));
+                // Verifying the email sets the role, so a change made before that would be lost.
+                if (!user.isVerified()) {
+                        throw new RuntimeException("This person hasn't confirmed their email yet");
+                }
+                User.Role previous = user.getRole();
+                user.setRole(role);
+                user.setUpdatedAt(LocalDateTime.now());
+                User saved = userRepository.save(user);
+
+                auditLogService.logAction(
+                                adminId,
+                                "UPDATE",
+                                "USER",
+                                saved.getId(),
+                                "Role changed for " + saved.getEmail() + ": " + previous + " to " + role,
+                                java.util.Map.of("email", saved.getEmail(), "from", String.valueOf(previous), "to",
+                                                role.toString()),
+                                null,
+                                null);
+
+                return saved;
+        }
+
+        @Transactional
         public User updateUser(String userId, User userDetails) {
                 User user = userRepository.findById(userId)
                                 .orElseThrow(() -> new RuntimeException("User not found"));

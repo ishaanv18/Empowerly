@@ -9,6 +9,8 @@ import com.empowerly.service.LeaveService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -61,6 +63,7 @@ public class LeaveController {
     }
 
     @GetMapping("/pending")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<?> getPendingLeaves(@RequestHeader("Authorization") String token) {
         try {
             List<Leave> leaves = leaveService.getPendingLeaves();
@@ -76,6 +79,7 @@ public class LeaveController {
     }
 
     @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<?> getAllLeaves(@RequestHeader("Authorization") String token) {
         try {
             List<Leave> leaves = leaveService.getAllLeaves();
@@ -91,6 +95,7 @@ public class LeaveController {
     }
 
     @PostMapping("/approve/{leaveId}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<?> approveLeave(
             @RequestHeader("Authorization") String token,
             @PathVariable String leaveId,
@@ -107,6 +112,7 @@ public class LeaveController {
     }
 
     @PostMapping("/reject/{leaveId}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<?> rejectLeave(
             @RequestHeader("Authorization") String token,
             @PathVariable String leaveId,
@@ -124,10 +130,17 @@ public class LeaveController {
 
     @GetMapping("/{leaveId}")
     public ResponseEntity<?> getLeaveById(
-            @RequestHeader("Authorization") String token,
-            @PathVariable String leaveId) {
+            @PathVariable String leaveId,
+            Authentication authentication) {
         try {
             Leave leave = leaveService.getLeaveById(leaveId);
+            boolean isOwner = leave.getEmployee() != null
+                    && leave.getEmployee().getId().equals(authentication.getName());
+            boolean isManager = authentication.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_HR") || a.getAuthority().equals("ROLE_ADMIN"));
+            if (!isOwner && !isManager) {
+                return ResponseEntity.status(403).build();
+            }
             return ResponseEntity.ok(leave);
         } catch (Exception e) {
             Map<String, String> error = new HashMap<>();

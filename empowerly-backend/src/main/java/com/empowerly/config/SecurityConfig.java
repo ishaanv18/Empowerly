@@ -40,7 +40,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/chatbot/**").permitAll()
-                        .requestMatchers("/api/contact/**").permitAll() // Allow public access to contact form
+                        .requestMatchers("/api/contact/submit").permitAll() // Only sending is public; reading needs an admin
                         .requestMatchers("/ws/**").permitAll()
                         .requestMatchers("/api/attendance/**").authenticated()
                         .requestMatchers("/api/leave/**").authenticated()

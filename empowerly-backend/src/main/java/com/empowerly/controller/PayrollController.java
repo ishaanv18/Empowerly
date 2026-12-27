@@ -4,6 +4,7 @@ import com.empowerly.dto.*;
 import com.empowerly.service.PayrollService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +21,7 @@ public class PayrollController {
     // ==================== HR ENDPOINTS ====================
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PayrollResponse> createPayroll(
             @RequestBody CreatePayrollRequest request,
             Authentication authentication) {
@@ -29,12 +31,14 @@ public class PayrollController {
     }
 
     @PostMapping("/{id}/generate")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PayrollResponse> generatePayrollEntries(@PathVariable String id) {
         PayrollResponse response = payrollService.generatePayrollEntries(id);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/entry/{id}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PayrollEntryResponse> updatePayrollEntry(
             @PathVariable String id,
             @RequestBody UpdatePayrollEntryRequest request) {
@@ -43,24 +47,28 @@ public class PayrollController {
     }
 
     @PostMapping("/{id}/submit")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PayrollResponse> submitForApproval(@PathVariable String id) {
         PayrollResponse response = payrollService.submitForApproval(id);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<List<PayrollResponse>> getAllPayrolls() {
         List<PayrollResponse> payrolls = payrollService.getAllPayrolls();
         return ResponseEntity.ok(payrolls);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PayrollResponse> getPayrollDetails(@PathVariable String id) {
         PayrollResponse response = payrollService.getPayrollDetails(id);
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}/entries")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<List<PayrollEntryResponse>> getPayrollEntries(@PathVariable String id) {
         List<PayrollEntryResponse> entries = payrollService.getPayrollEntries(id);
         return ResponseEntity.ok(entries);
@@ -69,6 +77,7 @@ public class PayrollController {
     // ==================== ADMIN ENDPOINTS ====================
 
     @PostMapping("/{id}/approve")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PayrollResponse> approvePayroll(
             @PathVariable String id,
             @RequestBody ApprovePayrollRequest request,
@@ -79,6 +88,7 @@ public class PayrollController {
     }
 
     @PostMapping("/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PayrollResponse> rejectPayroll(
             @PathVariable String id,
             @RequestBody RejectPayrollRequest request,
@@ -89,6 +99,7 @@ public class PayrollController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<Void> deletePayroll(@PathVariable String id) {
         payrollService.deletePayroll(id);
         return ResponseEntity.ok().build();
@@ -116,6 +127,7 @@ public class PayrollController {
     // ==================== SALARY STRUCTURE ENDPOINTS ====================
 
     @PostMapping("/salary-structure")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<String> createSalaryStructure(
             @RequestBody com.empowerly.model.SalaryStructure salaryStructure,
             Authentication authentication) {
@@ -128,6 +140,7 @@ public class PayrollController {
     }
 
     @GetMapping("/salary-structure/{employeeId}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN') or #employeeId == authentication.name")
     public ResponseEntity<com.empowerly.model.SalaryStructure> getSalaryStructure(@PathVariable String employeeId) {
         com.empowerly.model.SalaryStructure structure = payrollService.getSalaryStructureByEmployee(employeeId);
         if (structure != null) {
@@ -138,6 +151,7 @@ public class PayrollController {
     }
 
     @GetMapping("/salary-structures")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<java.util.List<com.empowerly.model.SalaryStructure>> getAllSalaryStructures() {
         java.util.List<com.empowerly.model.SalaryStructure> structures = payrollService.getAllSalaryStructures();
         return ResponseEntity.ok(structures);

@@ -4,6 +4,7 @@ import com.empowerly.dto.*;
 import com.empowerly.service.PerformanceReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +21,7 @@ public class PerformanceReviewController {
     // ==================== REVIEW CYCLES (HR ONLY) ====================
 
     @PostMapping("/cycles")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<ReviewCycleResponse> createCycle(
             @RequestBody CreateReviewCycleRequest request,
             Authentication authentication) {
@@ -35,18 +37,21 @@ public class PerformanceReviewController {
     }
 
     @PutMapping("/cycles/{id}/publish")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<ReviewCycleResponse> publishCycle(@PathVariable String id) {
         ReviewCycleResponse response = performanceReviewService.publishCycle(id);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/cycles/{id}/close")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<ReviewCycleResponse> closeCycle(@PathVariable String id) {
         ReviewCycleResponse response = performanceReviewService.closeCycle(id);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/cycles/{id}/reopen")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<ReviewCycleResponse> reopenCycle(
             @PathVariable String id,
             @RequestBody ReopenCycleRequest request) {
@@ -55,6 +60,7 @@ public class PerformanceReviewController {
     }
 
     @PutMapping("/cycles/{id}/extend")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<ReviewCycleResponse> extendDeadline(
             @PathVariable String id,
             @RequestParam(required = false, defaultValue = "30") Integer minutes) {
@@ -63,12 +69,14 @@ public class PerformanceReviewController {
     }
 
     @DeleteMapping("/cycles/{id}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<Void> deleteCycle(@PathVariable String id) {
         performanceReviewService.deleteCycle(id);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/fix-data")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> fixCorruptedData() {
         int fixed = performanceReviewService.fixCorruptedEmployeeIds();
         int deleted = performanceReviewService.removeDuplicateReviews();
@@ -98,12 +106,14 @@ public class PerformanceReviewController {
     // ==================== HR EVALUATION ====================
 
     @GetMapping("/cycle/{cycleId}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<List<PerformanceReviewResponse>> getReviewsByCycle(@PathVariable String cycleId) {
         List<PerformanceReviewResponse> reviews = performanceReviewService.getReviewsByCycle(cycleId);
         return ResponseEntity.ok(reviews);
     }
 
     @PutMapping("/{id}/evaluate")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PerformanceReviewResponse> evaluateReview(
             @PathVariable String id,
             @RequestBody HRReviewRequest request) {
@@ -112,12 +122,14 @@ public class PerformanceReviewController {
     }
 
     @PutMapping("/{id}/approve")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PerformanceReviewResponse> approveReview(@PathVariable String id) {
         PerformanceReviewResponse response = performanceReviewService.approveReview(id);
         return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<PerformanceReviewResponse> rejectReview(@PathVariable String id) {
         PerformanceReviewResponse response = performanceReviewService.rejectReview(id);
         return ResponseEntity.ok(response);
@@ -126,6 +138,7 @@ public class PerformanceReviewController {
     // ==================== ADMIN ====================
 
     @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<List<PerformanceReviewResponse>> getAllReviews() {
         List<PerformanceReviewResponse> reviews = performanceReviewService.getAllReviews();
         return ResponseEntity.ok(reviews);

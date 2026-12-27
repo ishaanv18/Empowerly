@@ -1,5 +1,6 @@
 package com.empowerly.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -26,6 +27,8 @@ public class User {
     @Indexed(unique = true)
     private String email;
 
+    // Never send the hash to a browser, wherever a User appears in a response
+    @JsonIgnore
     private String password;
 
     private LocalDate dateOfBirth;

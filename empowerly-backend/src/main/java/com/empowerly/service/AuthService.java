@@ -9,11 +9,13 @@ import com.empowerly.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -41,6 +43,16 @@ public class AuthService {
     @Autowired
     private AuditLogService auditLogService;
 
+    // Comma-separated emails that become admins once verified. This is how the first admin is made.
+    @Value("${admin.emails:}")
+    private String adminEmails;
+
+    private boolean isAdminEmail(String email) {
+        return Arrays.stream(adminEmails.split(","))
+                .map(String::trim)
+                .anyMatch(e -> !e.isEmpty() && e.equalsIgnoreCase(email));
+    }
+
     @Transactional
     public String signup(SignupRequest request) {
         // Check if user already exists
@@ -55,7 +67,8 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setDateOfBirth(request.getDateOfBirth());
         user.setDepartment(request.getDepartment());
-        user.setRole(request.getRole());
+        // Anyone can sign up, so the role is never taken from the request
+        user.setRole(User.Role.EMPLOYEE);
         user.setVerified(false);
         user.setActive(true);
 
@@ -107,6 +120,11 @@ public class AuthService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        if (!user.isVerified()) {
+            // Set again here, once the email is proven, so accounts left unverified by an older version
+            // can't keep a role they picked for themselves
+            user.setRole(isAdminEmail(user.getEmail()) ? User.Role.ADMIN : User.Role.EMPLOYEE);
+        }
         user.setVerified(true);
         userRepository.save(user);
 

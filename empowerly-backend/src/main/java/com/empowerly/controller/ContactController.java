@@ -4,6 +4,7 @@ import com.empowerly.model.ContactMessage;
 import com.empowerly.service.ContactService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,16 +28,19 @@ public class ContactController {
     }
 
     @GetMapping("/messages")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ContactMessage>> getAllMessages() {
         return ResponseEntity.ok(contactService.getAllMessages());
     }
 
     @GetMapping("/messages/unsent")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ContactMessage>> getUnsentMessages() {
         return ResponseEntity.ok(contactService.getUnsentMessages());
     }
 
     @DeleteMapping("/messages/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteMessage(@PathVariable String id) {
         try {
             contactService.deleteMessage(id);

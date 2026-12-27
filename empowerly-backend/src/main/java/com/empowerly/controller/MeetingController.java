@@ -43,8 +43,8 @@ public class MeetingController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<MeetingResponse> getMeetingById(@PathVariable String id) {
-        MeetingResponse meeting = meetingService.getMeetingById(id);
+    public ResponseEntity<MeetingResponse> getMeetingById(@PathVariable String id, Authentication authentication) {
+        MeetingResponse meeting = meetingService.getMeetingById(id, authentication.getName());
         return ResponseEntity.ok(meeting);
     }
 
@@ -57,18 +57,20 @@ public class MeetingController {
     @PostMapping("/{id}/invite")
     public ResponseEntity<Void> inviteParticipants(
             @PathVariable String id,
-            @RequestBody Map<String, List<String>> request) {
+            @RequestBody Map<String, List<String>> request,
+            Authentication authentication) {
         List<String> userIds = request.get("userIds");
-        meetingService.inviteParticipants(id, userIds);
+        meetingService.inviteParticipants(id, userIds, authentication.getName());
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/join")
     public ResponseEntity<Void> joinMeeting(
             @PathVariable String id,
+            @RequestBody(required = false) Map<String, String> request,
             Authentication authentication) {
         String userId = authentication.getName();
-        meetingService.joinMeeting(id, userId);
+        meetingService.joinMeeting(id, userId, request == null ? null : request.get("meetingLink"));
         return ResponseEntity.ok().build();
     }
 
@@ -94,9 +96,10 @@ public class MeetingController {
     public ResponseEntity<Void> updateParticipantStatus(
             @PathVariable String id,
             @PathVariable String userId,
-            @RequestBody Map<String, String> request) {
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
         String status = request.get("status");
-        meetingService.updateParticipantStatus(id, userId, status);
+        meetingService.updateParticipantStatus(id, userId, status, authentication.getName());
         return ResponseEntity.ok().build();
     }
 

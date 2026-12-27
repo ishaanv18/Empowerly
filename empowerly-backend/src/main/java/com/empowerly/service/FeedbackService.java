@@ -72,12 +72,17 @@ public class FeedbackService {
     /**
      * Get public feedback (only feedback with public replies)
      * Available to all authenticated users
-     * Filters out hidden feedback for employees
+     * Filters out hidden feedback for employees, and removes what belongs only to the sender:
+     * the private reply, and the token that would open it
      */
     public List<Feedback> getPublicFeedback() {
         return feedbackRepository.findAllByOrderBySubmittedAtDesc().stream()
                 .filter(f -> f.getPublicReplies() != null && !f.getPublicReplies().isEmpty())
                 .filter(f -> f.getIsVisibleToEmployees() != null && f.getIsVisibleToEmployees())
+                .peek(f -> {
+                    f.setPrivateReply(null);
+                    f.setAnonymousToken(null);
+                })
                 .toList();
     }
 

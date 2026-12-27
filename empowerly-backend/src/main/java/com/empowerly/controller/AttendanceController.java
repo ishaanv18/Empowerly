@@ -6,6 +6,7 @@ import com.empowerly.service.AttendanceService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -144,6 +145,7 @@ public class AttendanceController {
     }
 
     @GetMapping("/all")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
     public ResponseEntity<?> getAllAttendance(@RequestHeader("Authorization") String token) {
         try {
             List<Map<String, Object>> allAttendance = attendanceService.getAllAttendanceWithUserDetails();

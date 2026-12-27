@@ -32,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         if (path.startsWith("/api/auth/") ||
                 path.startsWith("/api/chatbot/") ||
-                path.startsWith("/api/contact/") ||
+                path.equals("/api/contact/submit") ||
                 path.startsWith("/ws/")) {
             filterChain.doFilter(request, response);
             return;
@@ -41,14 +41,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authHeader = request.getHeader("Authorization");
         String token = null;
         String userId = null;
-        String role = null;
 
         // Extract token from Authorization header
         if (authHeader != null && authHeader.startsWith("Bearer ")) {
             token = authHeader.substring(7);
             try {
                 userId = jwtUtil.getUserIdFromToken(token);
-                role = jwtUtil.getRoleFromToken(token);
             } catch (Exception e) {
                 logger.error("Error extracting user ID from token: " + e.getMessage());
             }
@@ -72,6 +70,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                     // Get the actual User object
                     var user = userOptional.get();
+
+                    // Use the stored role, not the token's, so a role change takes effect at once
+                    String role = user.getRole().name();
 
                     // Create authentication token with USER ID as principal (not the entire User
                     // object!)
