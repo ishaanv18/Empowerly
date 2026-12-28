@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Letter of appointment for {{name}}</title><style>{{style}}</style></head>
+<body>
+<img class="band" src="{{band}}" alt="Empowerly. Letter of appointment">
+<div class="page">
+<table class="meta"><tr>
+<td><span class="small">For</span><br><strong>{{name}}</strong><br>{{email}}</td>
+<td><span class="small">Date</span><br><strong>{{date}}</strong></td>
+<td><span class="small">Reference</span><br><strong>{{reference}}</strong></td>
+</tr></table>
+
+<p>Dear {{name}},</p>
+<p>Following your acceptance of our offer, we are pleased to confirm your appointment as <strong>{{position}}</strong> at Empowerly from <strong>{{joining}}</strong>. Welcome to the team.</p>
+
+<div class="keep">
+<h2>1. Your employment</h2>
+<table class="facts">
+<tr><td class="label">Job title</td><td>{{position}}</td></tr>
+<tr><td class="label">Department</td><td>{{department}}</td></tr>
+<tr><td class="label">Employment type</td><td>Full-time, permanent</td></tr>
+<tr><td class="label">Joining date</td><td><strong>{{joining}}</strong></td></tr>
+<tr><td class="label">Work location</td><td>{{location}}</td></tr>
+<tr><td class="label">Reporting to</td><td>{{manager}}</td></tr>
+</table>
+</div>
+
+<div class="keep">
+<h2>2. Your pay</h2>
+<div class="pay"><div class="small">Annual CTC</div><div class="amount">₹{{salary}}</div><div>Rupees {{salaryWords}} only</div></div>
+<p>Your salary is paid monthly, subject to statutory deductions under the laws that apply.</p>
+</div>
+
+<div class="keep">
+<h2>3. Your duties</h2>
+<ul>{{duties}}</ul>
+</div>
+
+<div class="keep">
+<h2>4. Probation</h2>
+<p>You will be on probation for <strong>3 months</strong> from your joining date. During this time we will review your performance, conduct and suitability for the role. When you complete it successfully, your employment will be confirmed in writing.</p>
+</div>
+
+<div class="keep">
+<h2>5. Working hours and leave</h2>
+<p>Your working hours follow company policy and project needs. You are entitled to leave and holidays under the company’s leave policy, which may change from time to time.</p>
+</div>
+
+<div class="keep">
+<h2>6. Your benefits</h2>
+<ul><li>Health insurance for you and your eligible dependents</li><li>Paid time off, including annual leave, sick leave and public holidays</li><li>Performance-based incentives and bonuses</li><li>Professional development and training opportunities</li><li>A flexible work environment that supports work-life balance</li></ul>
+</div>
+
+<div class="keep">
+<h2>7. Confidentiality and data protection</h2>
+<p>In your work you may have access to confidential and proprietary information. You must keep it strictly confidential and not disclose it to any unauthorised person, during or after your employment. A breach may lead to disciplinary action, including termination.</p>
+</div>
+
+<div class="keep">
+<h2>8. Intellectual property</h2>
+<p>Any work, invention, design, software, documentation or other intellectual property you create in the course of your employment is the sole and exclusive property of Empowerly.</p>
+</div>
+
+<div class="keep">
+<h2>9. Conduct and policies</h2>
+<p>You must follow all company rules and policies, including the Code of Conduct, the Information Security Policy, the IT and Data Usage Policy and the Workplace Ethics and Behaviour Policy. Not following them may lead to disciplinary action.</p>
+</div>
+
+<div class="keep">
+<h2>10. Ending your employment</h2>
+<p>Either party may end this employment by giving <strong>30 days’</strong> written notice, or salary in place of notice. The company may end it without notice in cases of misconduct, breach of trust or policy violations.</p>
+</div>
+
+<div class="keep">
+<h2>11. Your agreement</h2>
+<p>Please sign and return a copy of this letter to accept these terms and conditions. We wish you a successful and fulfilling career with us.</p>
+
+<table class="sign"><tr><td>For Empowerly</td><td class="gap"></td><td>I accept these terms</td></tr>
+<tr><td class="space">{{signature}}</td><td class="gap"></td><td class="space"></td></tr>
+<tr><td class="line"><strong>{{signer}}</strong><br>{{signerTitle}}, Empowerly</td><td class="gap"></td><td class="line"><strong>{{name}}</strong><br>Date:</td></tr></table>
+</div>
+
+<div class="end">{{contact}}No company seal is required.</div>
+</div></body></html>

@@ -1,0 +1,30 @@
+@page { size: A4; margin: 10mm 0 19mm 0;
+  @bottom-left { content: "Empowerly   {{reference}}"; font-family: 'Noto Sans'; font-size: 8pt; color: #575a7d; padding-left: 20mm; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: 'Noto Sans'; font-size: 8pt; color: #575a7d; padding-right: 20mm; } }
+@page :first { margin-top: 0; }
+body { margin: 0; font-family: 'Noto Sans'; font-size: 10pt; line-height: 1.45; color: #14163a; }
+.band { width: 210mm; display: block; }
+.page { padding: 7mm 20mm 0 20mm; }
+p { margin: 0 0 3mm 0; }
+h2 { font-size: 11.5pt; font-weight: bold; margin: 4.5mm 0 1.2mm 0; }
+table { width: 100%; border-collapse: collapse; }
+td { vertical-align: top; padding: 0; }
+.meta { margin-bottom: 5mm; }
+.meta td { width: 33.3%; }
+.small { font-size: 8.5pt; color: #575a7d; }
+.facts { margin: 1mm 0 4mm 0; page-break-inside: avoid; }
+.facts td { padding: 1.2mm 0; border-bottom: 0.3mm solid #d9d7e6; }
+.facts .label { width: 48mm; color: #575a7d; }
+.pay { background-color: {{tint}}; border-bottom: 1.4mm solid #14163a; padding: 3mm 6mm; margin: 1mm 0 3mm 0; page-break-inside: avoid; }
+.pay .amount { font-size: 19pt; font-weight: bold; line-height: 1.2; }
+ul { margin: 0 0 3mm 0; padding-left: 5mm; }
+li { margin-bottom: 1mm; padding-left: 1mm; }
+.sign { margin-top: 6mm; }
+.keep { page-break-inside: avoid; }
+.sign { table-layout: fixed; }
+.sign td { width: 78mm; }
+.sign .gap { width: 14mm; }
+.space { height: 17mm; vertical-align: bottom; }
+.space img { height: 16mm; }
+.line { border-top: 0.4mm solid #14163a; padding-top: 2mm; }
+.end { margin-top: 5mm; font-size: 8.5pt; color: #575a7d; }

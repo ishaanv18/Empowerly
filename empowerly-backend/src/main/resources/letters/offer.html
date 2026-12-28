@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Offer of employment for {{name}}</title><style>{{style}}</style></head>
+<body>
+<img class="band" src="{{band}}" alt="Empowerly. Offer of employment">
+<div class="page">
+<table class="meta"><tr>
+<td><span class="small">For</span><br><strong>{{name}}</strong><br>{{email}}</td>
+<td><span class="small">Date</span><br><strong>{{date}}</strong></td>
+<td><span class="small">Reference</span><br><strong>{{reference}}</strong></td>
+</tr></table>
+
+<p>Dear {{name}},</p>
+<p>We are pleased to offer you the position of <strong>{{position}}</strong> in the {{department}} department at Empowerly. We were impressed by your skills and experience, and we would be glad to have you with us.</p>
+
+<div class="keep">
+<h2>1. Your position</h2>
+<table class="facts">
+<tr><td class="label">Job title</td><td>{{position}}</td></tr>
+<tr><td class="label">Department</td><td>{{department}}</td></tr>
+<tr><td class="label">Employment type</td><td>Full-time, permanent</td></tr>
+<tr><td class="label">Work arrangement</td><td>Hybrid / flexible</td></tr>
+<tr><td class="label">Reporting to</td><td>Department head</td></tr>
+<tr><td class="label">Joining date</td><td><strong>{{joining}}</strong></td></tr>
+</table>
+</div>
+
+<div class="keep">
+<h2>2. Your pay</h2>
+<div class="pay"><div class="small">Annual CTC</div><div class="amount">₹{{salary}}</div><div>Rupees {{salaryWords}} only</div></div>
+<p>Your salary is paid monthly and is subject to the statutory deductions that apply.</p>
+</div>
+
+<div class="keep">
+<h2>3. What you will do</h2>
+<ul>{{duties}}</ul>
+</div>
+
+<div class="keep">
+<h2>4. Your benefits</h2>
+<ul><li>Health insurance coverage</li><li>Paid time off and public holidays</li><li>Performance-based bonuses</li><li>Professional development opportunities</li></ul>
+</div>
+
+<div class="keep">
+<h2>5. Conditions</h2>
+<p>This offer depends on a successful background verification and on you submitting the documents we ask for. You are required to keep the company’s proprietary information confidential.</p>
+</div>
+
+<div class="keep">
+<h2>6. Accepting this offer</h2>
+<p>To accept, please sign this letter and return it {{deadline}}. We look forward to welcoming you.</p>
+
+<table class="sign"><tr><td>For Empowerly</td><td class="gap"></td><td>I accept this offer</td></tr>
+<tr><td class="space">{{signature}}</td><td class="gap"></td><td class="space"></td></tr>
+<tr><td class="line"><strong>{{signer}}</strong><br>{{signerTitle}}, Empowerly</td><td class="gap"></td><td class="line"><strong>{{name}}</strong><br>Date:</td></tr></table>
+</div>
+
+<div class="end">{{contact}}This offer letter is not an employment contract. Terms and conditions are subject to company policies.</div>
+</div></body></html>
