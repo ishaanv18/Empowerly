@@ -8,6 +8,7 @@ import com.empowerly.model.User;
 import com.empowerly.repository.ContactMessageRepository;
 import com.empowerly.service.ContactService;
 import com.empowerly.service.EmailService;
+import com.empowerly.service.EmailTemplates;
 import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,7 @@ class HousekeepingTest {
         ContactService service = new ContactService();
         ReflectionTestUtils.setField(service, "contactMessageRepository", messages);
         ReflectionTestUtils.setField(service, "emailService", email);
+        ReflectionTestUtils.setField(service, "templates", new EmailTemplates("https://site.example/email", 5));
         ReflectionTestUtils.setField(service, "adminEmail", "admin@example.com");
         ContactMessage message = new ContactMessage();
         message.setSubject("Hi");
