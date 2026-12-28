@@ -1,6 +1,7 @@
 package com.empowerly.controller;
 
 import com.empowerly.model.SkillSuggestion;
+import com.empowerly.service.AiService;
 import com.empowerly.service.SkillDevelopmentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,11 +27,13 @@ public class SkillDevelopmentController {
      */
     @PostMapping("/generate")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SkillSuggestion> generateSkillSuggestions() {
+    public ResponseEntity<?> generateSkillSuggestions() {
         try {
             String userId = getCurrentUserId();
             SkillSuggestion suggestion = skillDevelopmentService.generateSkillSuggestions(userId);
             return ResponseEntity.ok(suggestion);
+        } catch (AiService.AiException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of("error", e.getMessage()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();

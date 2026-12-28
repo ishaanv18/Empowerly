@@ -23,7 +23,7 @@ export const FEATURES = [
     points: ['Invite colleagues, who can accept or decline.', 'Only people who were invited or have the link can get in, and only when signed in.', 'Camera, microphone and screen sharing.', 'Video travels directly between browsers. The server only introduces them.', 'Leave and come back until the host ends it.'] },
   { id: 'assistant', name: 'Sahaayak, the assistant', who: ['Employee', 'HR', 'Admin'],
     line: 'Ask how something in Empowerly works.',
-    points: ['Answers questions about features, attendance and leave.', 'Runs on Llama 3.3 70B through Groq.', 'Each person has 10,000 tokens and 50 requests a day, shared by the assistant, skill plans and quote ideas.'] },
+    points: ['Answers questions about features, attendance and leave.', 'Runs on OpenAI’s open model GPT-OSS 120B through Groq.', 'Each person has 10,000 tokens and 50 requests a day, shared by the assistant, skill plans and quote ideas.'] },
   { id: 'skills', name: 'Skill plans', who: ['Employee', 'HR', 'Admin'],
     line: 'A learning plan drawn from your role and department.',
     points: ['Five to seven skills to work on, with free courses.', 'Tick skills off as you finish them.', 'Older plans stay in your history.'] },

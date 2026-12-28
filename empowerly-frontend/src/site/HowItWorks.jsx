@@ -17,7 +17,7 @@ const STACK = [
   ['Security', 'Spring Security, JWT, BCrypt', 'Signed tokens, hashed passwords, authenticator codes'],
   ['Data', 'MongoDB', 'One record for everything; codes expire by themselves'],
   ['Live calls', 'WebRTC, STOMP over SockJS', 'Browsers connect directly after an introduction'],
-  ['AI', 'Groq, Llama 3.3 70B', 'Assistant, skill plans, quote ideas'],
+  ['AI', 'Groq, GPT-OSS 120B', 'Assistant, skill plans, quote ideas'],
   ['Email', 'Brevo', 'Sign-up and reset codes, contact notifications'],
 ]
 const API = [['Attendance', '/api/attendance', 9], ['Chat', '/api/chat', 9], ['Leave', '/api/leave', 11], ['Meetings', '/api/meetings', 11], ['Reviews', '/api/reviews', 15], ['Payroll', '/api/payroll', 15], ['Feedback', '/api/feedback', 10], ['Motivation wall', '/api/motivation', 9], ['Security', '/api/security', 11], ['Documents', '/api/documents', 7], ['Audit log', '/api/audit-logs', 5], ['People', '/api/users', 8], ['Sign-in', '/api/auth', 7], ['Two-step sign-in', '/api/account/mfa', 5], ['Skills', '/api/skills', 4], ['Contact', '/api/contact', 4], ['Assistant, usage, stats', '/api/chatbot …', 3]]

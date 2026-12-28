@@ -1,6 +1,5 @@
 package com.empowerly.service;
 
-import com.empowerly.config.GroqConfig;
 import com.empowerly.model.CourseRecommendation;
 import com.empowerly.model.SkillSuggestion;
 import com.empowerly.model.User;
@@ -8,12 +7,10 @@ import com.empowerly.repository.SkillSuggestionRepository;
 import com.empowerly.repository.UserRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -24,11 +21,11 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class SkillDevelopmentService {
 
+    private static final Logger logger = LoggerFactory.getLogger(SkillDevelopmentService.class);
+
     private final SkillSuggestionRepository skillSuggestionRepository;
     private final UserRepository userRepository;
-    private final WebClient groqWebClient;
-    private final GroqConfig groqConfig;
-    private final TokenUsageService tokenUsageService;
+    private final AiService ai;
     private final ObjectMapper objectMapper;
 
     /**
@@ -38,26 +35,7 @@ public class SkillDevelopmentService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new Exception("User not found"));
 
-        // Check rate limits
-        if (!tokenUsageService.canMakeRequest(userId)) {
-            throw new Exception("Daily AI usage limit exceeded. Please try again tomorrow.");
-        }
-
-        // Create AI prompt
-        String prompt = createSkillPrompt(user);
-
-        // Call Groq API
-        JsonNode response = callGroqAPI(prompt);
-
-        // Extract token usage
-        int promptTokens = response.path("usage").path("prompt_tokens").asInt(0);
-        int completionTokens = response.path("usage").path("completion_tokens").asInt(0);
-
-        // Record usage
-        tokenUsageService.recordUsage(userId, promptTokens, completionTokens, "skills");
-
-        // Parse response and create skill suggestion
-        String aiText = response.path("choices").get(0).path("message").path("content").asText();
+        String aiText = ai.ask(userId, "skills", null, createSkillPrompt(user), 4096, true);
         SkillSuggestion suggestion = parseAIResponse(aiText, user);
         suggestion.setGeneratedAt(LocalDateTime.now());
 
@@ -141,37 +119,6 @@ public class SkillDevelopmentService {
     }
 
     /**
-     * Call Groq API
-     */
-    private JsonNode callGroqAPI(String prompt) throws Exception {
-        try {
-            ObjectNode requestBody = objectMapper.createObjectNode();
-            requestBody.put("model", groqConfig.getModel());
-
-            ArrayNode messages = requestBody.putArray("messages");
-            ObjectNode message = messages.addObject();
-            message.put("role", "user");
-            message.put("content", prompt);
-
-            String response = groqWebClient.post()
-                    .uri(groqConfig.getApiUrl())
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .onStatus(
-                            status -> status.is4xxClientError() || status.is5xxServerError(),
-                            clientResponse -> clientResponse.bodyToMono(String.class)
-                                    .flatMap(errorBody -> Mono
-                                            .error(new RuntimeException("Groq API error: " + errorBody))))
-                    .bodyToMono(String.class)
-                    .block();
-
-            return objectMapper.readTree(response);
-        } catch (Exception e) {
-            throw new Exception("Failed to call Groq API: " + e.getMessage(), e);
-        }
-    }
-
-    /**
      * Parse AI response and create SkillSuggestion
      */
     private SkillSuggestion parseAIResponse(String aiText, User user) {
@@ -196,6 +143,9 @@ public class SkillDevelopmentService {
                     skills.add(skillNode.asText());
                 }
             }
+            if (skills.isEmpty()) {
+                throw new IllegalStateException("no skills in the answer");
+            }
             suggestion.setSuggestedSkills(skills);
 
             // Parse courses
@@ -204,12 +154,12 @@ public class SkillDevelopmentService {
             if (coursesArray != null && coursesArray.isArray()) {
                 for (JsonNode courseNode : coursesArray) {
                     CourseRecommendation course = new CourseRecommendation();
-                    course.setTitle(courseNode.get("title").asText());
-                    course.setPlatform(courseNode.get("platform").asText());
-                    course.setUrl(courseNode.get("url").asText());
-                    course.setDescription(courseNode.get("description").asText());
-                    course.setDuration(courseNode.get("duration").asText());
-                    course.setLevel(courseNode.get("level").asText());
+                    course.setTitle(courseNode.path("title").asText());
+                    course.setPlatform(courseNode.path("platform").asText());
+                    course.setUrl(courseNode.path("url").asText());
+                    course.setDescription(courseNode.path("description").asText());
+                    course.setDuration(courseNode.path("duration").asText());
+                    course.setLevel(courseNode.path("level").asText());
                     courses.add(course);
                 }
             }
@@ -217,7 +167,8 @@ public class SkillDevelopmentService {
 
             return suggestion;
         } catch (Exception e) {
-            throw new RuntimeException("Failed to parse AI response: " + e.getMessage(), e);
+            logger.error("Unreadable skill plan from the AI", e);
+            throw new AiService.AiException("The AI's answer couldn't be read. Please try again.");
         }
     }
 }

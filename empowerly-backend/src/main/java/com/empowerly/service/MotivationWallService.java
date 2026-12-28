@@ -1,19 +1,12 @@
 package com.empowerly.service;
 
-import com.empowerly.config.GroqConfig;
 import com.empowerly.model.MotivationComment;
 import com.empowerly.model.MotivationPost;
 import com.empowerly.model.User;
 import com.empowerly.repository.MotivationPostRepository;
 import com.empowerly.repository.UserRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -24,10 +17,7 @@ public class MotivationWallService {
 
     private final MotivationPostRepository motivationPostRepository;
     private final UserRepository userRepository;
-    private final WebClient groqWebClient;
-    private final GroqConfig groqConfig;
-    private final TokenUsageService tokenUsageService;
-    private final ObjectMapper objectMapper;
+    private final AiService ai;
 
     /**
      * Create a new motivation post
@@ -144,26 +134,7 @@ public class MotivationWallService {
      * Generate AI-powered inspirational quote
      */
     public String generateAIQuote(String category, String userId) throws Exception {
-        // Check rate limits
-        if (!tokenUsageService.canMakeRequest(userId)) {
-            throw new Exception("Daily AI usage limit exceeded. Please try again tomorrow.");
-        }
-
-        try {
-            String prompt = createQuotePrompt(category);
-            JsonNode response = callGroqAPI(prompt);
-
-            // Extract token usage
-            int promptTokens = response.path("usage").path("prompt_tokens").asInt(0);
-            int completionTokens = response.path("usage").path("completion_tokens").asInt(0);
-
-            // Record usage
-            tokenUsageService.recordUsage(userId, promptTokens, completionTokens, "motivation");
-
-            return parseQuoteResponse(response);
-        } catch (Exception e) {
-            throw new Exception("Failed to generate quote: " + e.getMessage());
-        }
+        return ai.ask(userId, "motivation", null, createQuotePrompt(category), 1024, false).replaceAll("^\"|\"$", "");
     }
 
     private String createQuotePrompt(String category) {
@@ -185,42 +156,5 @@ public class MotivationWallService {
 
                 Return ONLY the quote text, nothing else. No quotation marks, no attribution, just the quote.
                 """, categoryContext);
-    }
-
-    private JsonNode callGroqAPI(String prompt) throws Exception {
-        try {
-            ObjectNode requestBody = objectMapper.createObjectNode();
-            requestBody.put("model", groqConfig.getModel());
-
-            ArrayNode messages = requestBody.putArray("messages");
-            ObjectNode message = messages.addObject();
-            message.put("role", "user");
-            message.put("content", prompt);
-
-            String response = groqWebClient.post()
-                    .uri(groqConfig.getApiUrl())
-                    .bodyValue(requestBody)
-                    .retrieve()
-                    .onStatus(
-                            status -> status.is4xxClientError() || status.is5xxServerError(),
-                            clientResponse -> clientResponse.bodyToMono(String.class)
-                                    .flatMap(errorBody -> Mono
-                                            .error(new RuntimeException("Groq API error: " + errorBody))))
-                    .bodyToMono(String.class)
-                    .block();
-
-            return objectMapper.readTree(response);
-        } catch (Exception e) {
-            throw new Exception("API call failed: " + e.getMessage());
-        }
-    }
-
-    private String parseQuoteResponse(JsonNode response) {
-        try {
-            String quote = response.path("choices").get(0).path("message").path("content").asText();
-            return quote.trim().replaceAll("^\"|\"$", "");
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to parse quote: " + e.getMessage());
-        }
     }
 }
