@@ -97,6 +97,36 @@
 .site-foot a { text-decoration: none; }
 .site-foot a:hover { text-decoration: underline; }
 
+/* What's new: windows whose blinds go up */
+.news { position: relative; background: #262a68; color: #f7f5ff; padding: 100px var(--pad) 110px; border-top: 14px solid #10123a; scroll-margin-top: 72px; }
+.news > h2 { font-size: clamp(32px, 4vw, 54px); font-weight: 800; font-stretch: 112%; }
+.news > p { font-size: 18px; margin: 14px 0 44px; }
+.news ul { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 22px; }
+.room { position: relative; overflow: hidden; background: var(--sun); color: var(--navy); border-bottom: 8px solid #10123a; padding: 28px; display: grid; gap: 12px; align-content: start; justify-items: start; }
+.room.wide { grid-column: 1 / -1; grid-template-columns: 1.2fr 1fr; gap: 28px 5vw; align-items: center; padding: 40px; }
+.room.wide > div:first-child { display: grid; gap: 14px; justify-items: start; }
+.room h3 { font-size: 26px; font-stretch: 112%; }
+.room.wide h3 { font-size: clamp(28px, 3.2vw, 44px); }
+.room p { font-size: 17px; max-width: 52ch; }
+.room a { font-weight: 700; text-underline-offset: 4px; }
+.blind { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#34398a 0 18px, #2c3079 18px 21px); transition: transform .9s cubic-bezier(.6, 0, .2, 1) var(--wait); }
+.lit .blind { transform: translateY(-101%); }
+.room:focus-within .blind { transform: translateY(-101%); }
+.code-demo { width: min(420px, 100%); justify-self: center; background: var(--navy); color: #fff; border-radius: 14px; padding: 24px; display: grid; gap: 18px; }
+.code-demo > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.code-demo span { position: relative; overflow: hidden; height: 58px; }
+.code-demo b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 clamp(28px, 3vw, 42px) var(--display); font-variant-numeric: tabular-nums; }
+.countdown { display: block; height: 6px; background: var(--coral); transform-origin: left; animation: run-out 5s linear both; }
+@keyframes run-out { to { transform: scaleX(0); } }
+.new-link { font-weight: 650; text-underline-offset: 4px; }
+@media (max-width: 860px) {
+  .hero .actions { flex-wrap: nowrap; gap: 8px; }
+  .hero .btn { padding-inline: 14px; font-size: 15px; white-space: nowrap; }
+  .news { padding-block: 70px 80px; }
+  .news ul, .room.wide { grid-template-columns: minmax(0, 1fr); }
+  .room, .room.wide { padding: 24px; }
+}
+
 /* Inner pages */
 .page-noon { background: var(--sun); color: var(--navy); }
 .page-dusk { background: #f79ab6; color: var(--navy); }
@@ -105,7 +135,7 @@
 .site-head h1, .contact h1 { font-size: clamp(38px, 6.600vw, 100px); font-weight: 850; font-stretch: 115%; line-height: .98; }
 .site-head p { font-size: 19px; max-width: 54ch; }
 .rooms { padding: 0 var(--pad) 80px; }
-.rooms > li { border-top: 2px solid var(--navy); }
+.rooms > li { scroll-margin-top: 72px; border-top: 2px solid var(--navy); }
 .rooms > li:last-child { border-bottom: 2px solid var(--navy); }
 .rooms button { width: 100%; display: grid; grid-template-columns: 1fr 1fr 34px; gap: 20px; align-items: center; text-align: left; padding: 22px 0; border: 0; background: none; }
 .rooms h2 { font-size: clamp(23px, 2.800vw, 38px); font-stretch: 78%; transition: font-stretch .45s cubic-bezier(.2, .9, .2, 1); }
@@ -178,7 +208,7 @@
   .links { display: none; }
   .site-nav.open { flex-wrap: wrap; }
   .site-nav.open .links { display: grid; width: 100%; gap: 6px; padding: 8px 0 18px; justify-items: start; }
-  .street { width: 100vw; height: 46svh; padding: 0; }
+  .street { width: 100vw; height: 43svh; padding: 0; }
   .chapters { width: auto; margin-inline: var(--pad); }
   .chapter.hero { min-height: calc(100svh - 72px); justify-content: flex-start; padding-top: 28px; padding-bottom: 48svh; gap: 16px; }
   .chapter { padding-block: 60px 34svh; justify-content: flex-start; }

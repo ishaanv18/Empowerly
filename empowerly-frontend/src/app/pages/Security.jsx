@@ -52,7 +52,7 @@ export function AuditLog() {
   const set = (k) => (e) => { setF({ ...f, [k]: e.target.value }); setPage(0) }
   return (
     <>
-      <PageHead title="Audit log" note="Entries are kept for 15 days." />
+      <PageHead title="Audit log" />
       <div className="filters">
         <Field label="Search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select label="Action" value={f.action} onChange={set('action')} options={[['', 'Any'], ...ACTIONS]} />

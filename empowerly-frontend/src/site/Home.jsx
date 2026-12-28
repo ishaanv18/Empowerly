@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useTransform, interpolate } from 'motion/react'
 import Building from './Building'
+import WhatsNew from './WhatsNew'
 import { AuditDemo, GrowDemo, LeaveDemo, PayDemo, PunchDemo, ScoreDemo, TalkDemo } from './demos'
 import { clock, time } from '../lib/format'
 
@@ -90,6 +91,7 @@ export default function Home() {
               <Link to="/signup" className="btn primary">Create account</Link>
               <Link to="/features" className="btn quiet">See every feature</Link>
             </div>
+            <Link to="/#new" className="new-link">New: two-step sign-in and password reset</Link>
           </section>
 
           <Chapter hour={9} title="People arrive" demo={<PunchDemo you={you} setYou={setYou} log={log} />}>
@@ -111,7 +113,7 @@ export default function Home() {
             A wall for good news, a learning plan suggested by AI, and a way to tell HR something without signing it.
           </Chapter>
           <Chapter hour={21.5} title="It all leaves a trail" demo={<AuditDemo entries={entries} />}>
-            Sign-ins, approvals and changes are written to an audit log that HR and admins can search. Entries are kept for 15 days.
+            Sign-ins, approvals and changes are written to an audit log that HR and admins can search.
           </Chapter>
           <section className="chapter last">
             <time>24:00</time>
@@ -125,14 +127,16 @@ export default function Home() {
         </div>
       </div>
 
+      <WhatsNew />
+
       <section className="roles">
         <h2>Three kinds of key</h2>
         <p>Everyone starts as an employee. An admin decides who works as HR or admin.</p>
         <div className="role-grid">
           {[
-            ['Employee', 'Runs their own day.', ['Check in and out', 'Apply for leave and track the balance', 'Read payslips and submit self-reviews', 'Chat, meet, post and learn', 'Send anonymous feedback']],
+            ['Employee', 'Runs their own day.', ['Check in and out', 'Apply for leave and track the balance', 'Read payslips and submit self-reviews', 'Chat, meet, post and learn', 'Send anonymous feedback', 'Lock the account with two-step sign-in']],
             ['HR', 'Everything an employee has, and the team’s day.', ['Approve or decline leave', 'Set salaries and prepare payroll', 'Run review cycles and score reviews', 'Write offer and appointment letters', 'Answer feedback']],
-            ['Admin', 'Oversight of the whole building.', ['Approve or reject payroll', 'Set each person’s role and remove accounts', 'Search the audit log', 'Work through security alerts', 'Read contact messages']],
+            ['Admin', 'Oversight of the whole building.', ['Approve or reject payroll', 'Set each person’s role and remove accounts', 'Reset two-step sign-in for someone who lost their phone', 'Search the audit log', 'Work through security alerts', 'Read contact messages']],
           ].map(([name, line, can]) => (
             <article key={name}>
               <h3>{name}</h3>

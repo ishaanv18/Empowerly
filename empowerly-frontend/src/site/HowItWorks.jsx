@@ -9,13 +9,13 @@ const TRIPS = {
   skills: ['Plan skills', ['Sends POST /api/skills/generate', 'Token checked', 'SkillDevelopmentController asks for a plan', 'Checks your daily AI allowance, sends role and department to Groq, reads the answer', 'Saves the plan and the tokens it used']],
 }
 
-const LIMITS = [['5 min', 'a sign-up code lasts'], ['24 h', 'a sign-in lasts'], ['10:00', 'after this, you are late'], ['8 h', 'before overtime starts'], ['15 days', 'audit entries are kept'], ['50', 'AI requests a day, each'], ['40 / 60', 'self and HR weight in a review'], ['00:00', 'open days are closed']]
+const LIMITS = [['5 min', 'a sign-up code lasts'], ['24 h', 'a sign-in lasts'], ['10:00', 'after this, you are late'], ['8 h', 'before overtime starts'], ['10 min', 'a password reset code lasts'], ['30 s', 'before your app shows a new code'], ['10,000', 'AI tokens a day, each'], ['50', 'AI requests a day, each'], ['40 / 60', 'self and HR weight in a review'], ['00:00', 'open days are closed']]
 
 const STACK = [
   ['Interface', 'React 19, Vite, Motion', 'This site and the app behind sign-in'],
   ['Server', 'Java 17, Spring Boot 3.2', 'REST API, scheduled jobs, PDF letters'],
   ['Security', 'Spring Security, JWT, BCrypt', 'Signed tokens, hashed passwords, authenticator codes'],
-  ['Data', 'MongoDB', 'Expiring records for codes and audit entries'],
+  ['Data', 'MongoDB', 'One record for everything; codes expire by themselves'],
   ['Live calls', 'WebRTC, STOMP over SockJS', 'Browsers connect directly after an introduction'],
   ['AI', 'Groq, Llama 3.3 70B', 'Assistant, skill plans, quote ideas'],
   ['Email', 'Brevo', 'Sign-up and reset codes, contact notifications'],

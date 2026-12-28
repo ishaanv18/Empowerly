@@ -7,11 +7,11 @@ import { useAuth } from '../lib/providers'
 export const Logo = () => <span className="logo" role="img" aria-label="Empowerly" />
 
 export function ScrollReset() {
-  const { pathname, hash } = useLocation()
+  const { pathname, hash, key } = useLocation()
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
     else window.scrollTo(0, 0)
-  }, [pathname, hash])
+  }, [pathname, hash, key])
   return null
 }
 
@@ -51,6 +51,7 @@ export default function SiteLayout() {
         <ul>
           <li><Link to="/features">Features</Link></li>
           <li><Link to="/how-it-works">How it works</Link></li>
+          <li><Link to="/#new">What’s new</Link></li>
           <li><Link to="/contact">Contact</Link></li>
         </ul>
         <ul>

@@ -1,12 +1,15 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { FEATURES } from './feature-list'
 import { Tabs } from '../ui'
 
 export default function Features() {
   const [who, setWho] = useState('Everyone')
-  const [open, setOpen] = useState('accounts')
+  // A link such as /features#meetings opens that room
+  const { hash } = useLocation()
+  const [open, setOpen] = useState(hash.slice(1) || 'accounts')
+  useEffect(() => { if (hash) setOpen(hash.slice(1)) }, [hash])
   const shown = FEATURES.filter((f) => who === 'Everyone' || f.who.includes(who))
   return (
     <div className="page-noon">
