@@ -4,6 +4,7 @@ import { Send, Sparkles, X } from 'lucide-react'
 import { api } from '../lib/api'
 import { useApi } from '../lib/useApi'
 import { Meter } from '../ui'
+import Reply from './Reply'
 
 const IDEAS = ['How do I apply for leave?', 'What counts as late?', 'Where are my payslips?']
 
@@ -40,7 +41,7 @@ export default function Assistant() {
               {!talk.length && (
                 <div className="ideas"><p>Ask how anything in Empowerly works.</p>{IDEAS.map((i) => <button key={i} type="button" onClick={() => ask(i)}>{i}</button>)}</div>
               )}
-              {talk.map((m, i) => <p key={i} className={`${m.me ? 'mine' : ''} ${m.bad ? 'bad' : ''}`}>{m.text}</p>)}
+              {talk.map((m, i) => (m.me || m.bad ? <p key={i} className={m.me ? 'mine' : 'bad'}>{m.text}</p> : <Reply key={i} text={m.text} />))}
               {busy && <p className="dots" aria-label="Thinking"><i /><i /><i /></p>}
               <span ref={end} />
             </div>

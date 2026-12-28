@@ -204,7 +204,7 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--act); }
 .assistant section { width: min(380px, calc(100vw - 32px)); height: min(580px, calc(100vh - 60px)); background: var(--raise); border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
 .night .assistant section { border-color: var(--line); }
 .assistant header { background: var(--coral); color: var(--navy); display: flex; justify-content: space-between; align-items: center; padding: 6px 6px 6px 18px; } .assistant h2 { font-size: 20px; }
-.lines { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; } .lines > p { background: var(--tint); padding: 10px 14px; border-radius: 12px 12px 12px 2px; align-self: start; max-width: 90%; white-space: pre-wrap; overflow-wrap: anywhere; } .lines > .mine { align-self: end; background: var(--act); color: var(--on-act); border-radius: 12px 12px 2px 12px; } .lines > .bad { background: var(--bad-bg); color: var(--bad); }
+.lines { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; } .lines > p, .reply { background: var(--tint); padding: 10px 14px; border-radius: 12px 12px 12px 2px; align-self: start; max-width: 90%; white-space: pre-wrap; overflow-wrap: anywhere; } .lines > .mine { align-self: end; background: var(--act); color: var(--on-act); border-radius: 12px 12px 2px 12px; } .lines > .bad { background: var(--bad-bg); color: var(--bad); }
 .ideas { display: grid; gap: 8px; } .ideas button { text-align: left; border: 1.5px solid var(--line); background: none; border-radius: var(--r); padding: 11px 14px; } .ideas button:hover { border-color: var(--ink); }
 .dots { display: flex; gap: 5px; } .dots i { width: 8px; height: 8px; border-radius: 1px; background: currentColor; animation: pulse .6s infinite alternate; } .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
 .usage { padding: 0 16px 4px; font-size: 14px; color: var(--soft); display: grid; gap: 5px; } .assistant form { padding: 10px 14px 14px; }
@@ -243,3 +243,10 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--act); }
 .spare-keys li { background: var(--sun); color: var(--navy); border-bottom: 4px solid #10123a; padding: 10px; text-align: center; font: 700 17px Consolas, Menlo, monospace; }
 .modal .otp i { color: var(--navy); }
 .check { display: flex; gap: 10px; align-items: center; }
+
+/* Sahaayak's answers */
+.reply { display: grid; gap: 8px; white-space: normal; }
+.reply ol, .reply ul { display: grid; gap: 6px; }
+.reply li { display: grid; grid-template-columns: 1.4em 1fr; }
+.reply li > b { color: var(--soft); font-variant-numeric: tabular-nums; }
+.reply strong { font-weight: 700; }

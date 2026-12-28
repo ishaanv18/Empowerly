@@ -1,41 +1,43 @@
 package com.empowerly.service;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+/** Sahaayak. What it knows is in resources/assistant; update those files whenever a page or rule changes. */
 @Service
-@RequiredArgsConstructor
 public class ChatbotService {
 
     private final AiService ai;
+    private final String everyone = read("guide.txt");
+    private final String staff = read("guide-staff.txt");
 
-    private static final String SYSTEM_CONTEXT = """
-            You are Sahaayak, an AI assistant for Empowerly - an employee management system.
-
-            Empowerly features:
-            - User Authentication: Signup with OTP verification via email
-            - Role-based Access: Admin, HR, and Employee roles
-            - Attendance Management: Check-in/Check-out with timeline tracking
-            - Leave Management: Employees can apply for leaves, HR can approve/reject
-            - Departments: Finance, HR, Backend, Frontend, DevOps
-
-            Your role is to help users with:
-            - Understanding how to use Empowerly features
-            - Troubleshooting issues
-            - Answering questions about attendance and leave policies
-            - Providing guidance on navigation and functionality
-
-            Be helpful, concise, and friendly. If you don't know something specific about the system,
-            acknowledge it and suggest contacting support.
-            """;
+    public ChatbotService(AiService ai) throws IOException {
+        this.ai = ai;
+    }
 
     public String chat(String userMessage) {
-        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        Authentication who = SecurityContextHolder.getContext().getAuthentication();
+        boolean admin = has(who, "ROLE_ADMIN");
+        boolean manages = admin || has(who, "ROLE_HR");
+        String guide = everyone + (manages ? staff : "") + "\nThe person asking is "
+                + (admin ? "an admin." : manages ? "in HR." : "an employee, without access to HR and admin pages.");
         try {
-            return ai.ask(userId, "chatbot", SYSTEM_CONTEXT, userMessage, 2048, false);
+            return ai.ask(who.getName(), "chatbot", guide, userMessage, 1024, false);
         } catch (AiService.AiException e) {
             return e.getMessage(); // shown as the assistant's reply
         }
+    }
+
+    private static boolean has(Authentication who, String role) {
+        return who.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()));
+    }
+
+    private static String read(String file) throws IOException {
+        return new ClassPathResource("assistant/" + file).getContentAsString(StandardCharsets.UTF_8).replace("\r\n", "\n");
     }
 }

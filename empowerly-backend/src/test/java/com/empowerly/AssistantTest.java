@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -97,6 +98,19 @@ class AssistantTest {
         reply = says("\"Small steps count.\"");
         as("/api/motivation/generate-quote", "{\"category\":\"LEARNING\"}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.quote").value("Small steps count."));
+    }
+
+    @Test
+    void knowsTheRealRulesAndOnlyTellsStaffAboutStaffPages() throws Exception {
+        ask2().andExpect(status().isOk());
+        assertTrue(sent.contains("10 casual, 7 sick, 5 paid"));
+        assertTrue(sent.contains("there is no mobile app"));
+        assertTrue(sent.contains("The person asking is an employee"));
+        assertFalse(sent.contains("New payroll run"));
+        users.findById("me").get().setRole(User.Role.HR);
+        mvc.perform(ask().header("Authorization", "Bearer " + jwt.generateToken("me", "me", "HR"))).andExpect(status().isOk());
+        assertTrue(sent.contains("New payroll run"));
+        assertTrue(sent.contains("The person asking is in HR"));
     }
 
     @Test

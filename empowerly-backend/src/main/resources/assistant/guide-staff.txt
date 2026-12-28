@@ -1,0 +1,12 @@
+
+FACTS FOR HR AND ADMINS, under Manage in the menu
+People: see everyone. Only admins can change roles, remove accounts, or press **Reset two-step** for someone who lost their phone.
+Team attendance: filter by day, department or person, and **Export CSV**.
+Leave requests: **Approve**, or **Decline** with a reason.
+Salaries (menu shown to HR): set each person's salary. Only people with a salary set are included in payroll.
+Payroll: **New payroll run**, then **Create draft**, **Fill from salaries**, edit lines if needed, **Send for approval**. Only an admin can press **Approve payroll** or **Reject**. Payslips appear once approved.
+Review cycles: **New cycle**, then **Publish** so people can start. **Add a day** moves the deadline, and closed cycles can be reopened. **Open reviews** to score them.
+Letters: **Write a letter** makes an offer or appointment letter as a PDF.
+Feedback inbox: notes arrive without names. **Answer in private**, **Answer in public** or **Mark resolved**.
+Contact messages (admins only): messages from the public contact page.
+Security: alerts to review and resolve. Audit log: search sign-ins, approvals and changes.
