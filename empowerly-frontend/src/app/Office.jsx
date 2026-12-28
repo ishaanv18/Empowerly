@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Banknote, BookOpen, CalendarDays, ClipboardCheck, Clock, FileText, Home, Inbox, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
+  Banknote, BookOpen, CalendarDays, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
 } from 'lucide-react'
 import '../styles/app.css'
 import { useAuth, useTheme } from '../lib/providers'
@@ -14,6 +14,7 @@ import { Logo } from '../site/SiteLayout'
 import Catch from '../ui/Catch'
 import Assistant from './Assistant'
 import Today from './pages/Today'
+import Account from './pages/Account'
 import { MyAttendance, TeamAttendance } from './pages/Attendance'
 import { LeaveRequests, MyLeave } from './pages/Leave'
 import { MyPayslips, PayrollRuns, Salaries } from './pages/Payroll'
@@ -38,6 +39,7 @@ const ROOMS = [
     ['payslips', 'Payslips', Wallet, MyPayslips, ALL],
     ['reviews', 'My reviews', Star, MyReviews, ALL],
     ['skills', 'Skills', BookOpen, Skills, ALL],
+    ['account', 'Your account', KeyRound, Account, ALL],
   ]],
   ['Together', [
     ['chat', 'Chat', MessageCircle, Chat, ALL],

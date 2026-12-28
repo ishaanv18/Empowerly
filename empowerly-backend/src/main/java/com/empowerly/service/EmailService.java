@@ -39,6 +39,10 @@ public class EmailService {
         return sendEmail(toEmail, subject, htmlContent);
     }
 
+    public boolean sendResetEmail(String toEmail, String code, String userName) {
+        return sendEmail(toEmail, "Reset your Empowerly password", templates.reset(userName, code));
+    }
+
     public boolean sendEmail(String toEmail, String subject, String htmlContent) {
         try {
             Map<String, Object> body = Map.of(

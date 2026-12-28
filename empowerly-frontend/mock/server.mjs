@@ -4,7 +4,7 @@
  * Run: npm run mock   then   npm run dev
  */
 import http from 'node:http'
-import { randomBytes } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 
 const PORT = 8080
@@ -71,13 +71,22 @@ db.alerts.push({ id: id(), userId: dev.id, userName: dev.name, alertType: 'MULTI
 log(admin, 'PAYROLL_APPROVE', 'PAYROLL', '1', 'Payroll approved'); log(hr, 'CYCLE_PUBLISH', 'REVIEW_CYCLE', '1', 'Performance review cycle published: Year-end review'); log(dev, 'LOGIN', 'USER', dev.id, 'Failed login attempt: Invalid password', 'FAILURE')
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
-const session = (u) => ({ token: `${b64({ alg: 'none' })}.${b64({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 86400 })}.mock`, type: 'Bearer', id: u.id, name: u.name, email: u.email, role: u.role, department: u.department, message: null })
+const session = (u) => ({ token: `${b64({ alg: 'none' })}.${b64({ sub: u.id, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 86400 })}.mock`, type: 'Bearer', id: u.id, name: u.name, email: u.email, role: u.role, department: u.department, message: null })
 const code = (email) => { db.otp[email] = '123456'; console.log(`  Code for ${email}: 123456`) }
 const find = (list, i) => db[list].find((x) => x.id === i) || (() => { throw blank403() })()
 const today = (u) => db.att.find((a) => a.uid === u.id && a.date === day(new Date()))
 const staff = (u) => { if (u?.role !== 'HR' && u?.role !== 'ADMIN') throw blank403() }
 const boss = (u) => { if (u?.role !== 'ADMIN') throw blank403() }
-const open = ({ password, ...u }) => u
+const open = ({ password, mfa, pending, spare, lastStep, before, ...u }) => ({ ...u, mfaEnabled: !!mfa })
+// Two-step sign-in and password reset, following MfaService and PasswordResetService
+const totp = (secret, step) => { const n = Buffer.alloc(8); n.writeBigInt64BE(BigInt(step)); const h = createHmac('sha1', secret).update(n).digest(); return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, '0') }
+const b32 = (buf) => [...buf].map((x) => x.toString(2).padStart(8, '0')).join('').match(/.{1,5}/g).map((x) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'[parseInt(x.padEnd(5, '0'), 2)]).join('')
+const tries = {}; const count = (what, who, limit) => { const k = `${what}:${who}:${Math.floor(Date.now() / 9e5)}`; if ((tries[k] = (tries[k] || 0) + 1) > limit) throw fail('Too many tries. Wait 15 minutes and try again.') }
+const match = (secret, c, last) => { const now = Math.floor(Date.now() / 3e4); return [now - 1, now, now + 1].find((s) => s > last && totp(secret, s) === c) }
+const useCode = (u, typed) => { count('mfa', u.id, 10); const c = String(typed || '').replace(/[\s-]/g, '').toUpperCase(); const s = match(u.mfa, c, u.lastStep); if (s) { u.lastStep = s; return } if (u.spare.includes(c)) { u.spare = u.spare.filter((x) => x !== c); return } throw fail("That code isn't right, or it has been used already") }
+const isMe = (u, p) => { count('password', u.id, 10); if (p !== u.password) throw fail("That password isn't right") }
+const spares = (u) => { u.spare = Array.from({ length: 8 }, () => b32(randomBytes(7)).slice(0, 10)); return { recoveryCodes: u.spare.map((c) => `${c.slice(0, 5)}-${c.slice(5)}`) } }
+const waiting = {}; const resets = {}
 // Same rules as the @PreAuthorize checks in the backend
 const STAFF = [/^GET \/attendance\/all$/, /^GET \/leave\/(all|pending)$/, /^POST \/leave\/(approve|reject)\//, /^(GET|POST|PUT|DELETE) \/payroll(?!\/payslips\/)/, /^(POST|PUT|DELETE) \/reviews\/(?!self-assessment)/, /^GET \/reviews\/cycle\//, /^GET \/users$/, /^GET \/admin\//]
 const BOSS = [/^POST \/payroll\/[^/]+\/(approve|reject)$/, /^(PUT|DELETE) \/users\//, /^\w+ \/contact\/messages/]
@@ -88,7 +97,16 @@ const on = (route, fn) => { const [m, p] = route.split(' '); R.push([m, new RegE
 on('POST /auth/signup', ({ b }) => { if (db.users.some((u) => u.email === b.email)) throw fail('Email already registered'); db.users.push({ ...b, id: id(), role: 'EMPLOYEE', verified: false, active: true, createdAt: stamp() }); code(b.email); return { message: 'Signup successful! Please check your email for OTP verification.' } })
 on('POST /auth/resend-otp', ({ b }) => { const u = db.users.find((x) => x.email === b.email); if (!u) throw fail('User not found'); if (u.verified) throw fail('User is already verified'); code(b.email); return { message: 'OTP resent successfully!' } })
 on('POST /auth/verify-otp', ({ b }) => { if (db.otp[b.email] !== b.otp) throw fail('Invalid OTP'); const u = db.users.find((x) => x.email === b.email); u.verified = true; delete db.otp[b.email]; return session(u) })
-on('POST /auth/login', ({ b }) => { const u = db.users.find((x) => x.email === b.email); if (u && !u.verified) throw fail('Please verify your email first'); if (!u || u.password !== b.password) throw fail('Invalid email or password'); log(u, 'LOGIN', 'USER', u.id, `User logged in: ${u.email}`); return session(u) })
+on('POST /auth/login', ({ b }) => { const u = db.users.find((x) => x.email === b.email); if (u && !u.verified) throw fail('Please verify your email first'); if (!u || u.password !== b.password) throw fail('Invalid email or password'); if (u.mfa) { const c = id(); waiting[c] = { u, at: Date.now() }; return { token: null, mfaChallenge: c } } log(u, 'LOGIN', 'USER', u.id, `User logged in: ${u.email}`); return session(u) })
+on('POST /auth/mfa', ({ b }) => { const w = waiting[b.challenge]; if (!w || Date.now() - w.at > 3e5) throw fail('This took too long. Sign in again.'); if (w.u.mfa) useCode(w.u, b.code); delete waiting[b.challenge]; log(w.u, 'LOGIN', 'USER', w.u.id, `User logged in: ${w.u.email}`); return session(w.u) })
+on('POST /auth/forgot-password', ({ b }) => { count('forgot', b.email, 3); if (db.users.some((x) => x.email === b.email)) { resets[b.email] = { code: '123456', at: Date.now() }; console.log(`  Password reset code for ${b.email}: 123456`) } return { message: 'If that address has an account, a code is on its way.' } })
+on('POST /auth/reset-password', ({ b }) => { count('reset', b.email, 5); const r = resets[b.email]; if (!r || r.code !== b.code || Date.now() - r.at > 6e5) throw fail('That code is wrong or has expired'); delete resets[b.email]; const u = db.users.find((x) => x.email === b.email); u.password = b.password; u.before = Math.floor(Date.now() / 1000); log(u, 'UPDATE', 'USER', u.id, `Password reset by email: ${u.email}`); return { message: 'Your password was changed. Sign in with the new one.' } })
+on('GET /account/mfa', ({ u }) => ({ enabled: !!u.mfa, recoveryCodesLeft: u.spare?.length || 0 }))
+on('POST /account/mfa/setup', ({ u, b }) => { if (u.mfa) throw fail('Two-step sign-in is already on'); isMe(u, b.password); u.pending = randomBytes(20); const secret = b32(u.pending); return { secret, uri: `otpauth://totp/Empowerly:${encodeURIComponent(u.email)}?secret=${secret}&issuer=Empowerly` } })
+on('POST /account/mfa/enable', ({ u, b }) => { if (u.mfa || !u.pending) throw fail('Start the setup again'); count('mfa', u.id, 10); const s = match(u.pending, String(b.code).replace(/\s/g, ''), -1); if (!s) throw fail("That code isn't right. Check your phone's clock is set automatically, then use the newest code."); u.mfa = u.pending; delete u.pending; u.lastStep = s; return spares(u) })
+on('POST /account/mfa/recovery-codes', ({ u, b }) => { isMe(u, b.password); useCode(u, b.code); return spares(u) })
+on('POST /account/mfa/disable', ({ u, b }) => { isMe(u, b.password); useCode(u, b.code); delete u.mfa; u.spare = []; return { message: 'Two-step sign-in is off' } })
+on('DELETE /users/:i/mfa', ({ u, a }) => { if (a[0] === u.id) throw fail('Turn off your own two-step sign-in from Your account'); const x = find('users', a[0]); delete x.mfa; x.spare = []; return { message: 'Two-step sign-in was reset' } })
 on('GET /attendance/today', ({ u }) => today(u) || null)
 on('POST /attendance/checkin', ({ u }) => { if (today(u)) throw fail('Already checked in today. Please check out first.'); const n = new Date(); const a = { id: id(), uid: u.id, date: day(n), checkInTime: stamp(n), checkOutTime: null, totalWorkHours: null, status: 'CHECKED_IN', attendanceStatus: 'PRESENT', isLate: n.getHours() * 60 + n.getMinutes() > 600 }; db.att.unshift(a); log(u, 'CHECK_IN', 'ATTENDANCE', a.id, `User checked in${a.isLate ? ' (LATE)' : ''}`); return a })
 on('POST /attendance/checkout', ({ u }) => { const a = today(u); if (!a) throw fail('No check-in found for today. Please check in first.'); if (a.checkOutTime) throw fail('Already checked out for today.'); a.checkOutTime = stamp(); settle(a); log(u, 'CHECK_OUT', 'ATTENDANCE', a.id, 'User checked out'); return a })
@@ -151,7 +169,7 @@ const server = http.createServer(async (req, res) => {
     let raw = ''; for await (const c of req) raw += c
     const b = raw ? JSON.parse(raw) : {}
     let u = null
-    try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); u = U(t.sub) } catch { /* signed out */ }
+    try { const t = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')); u = U(t.sub); if (u?.before > t.iat) return send(401) } catch { /* signed out */ }
     for (const [m, re, fn] of R) {
       const hit = m === req.method && url.pathname.match(re)
       if (!hit) continue

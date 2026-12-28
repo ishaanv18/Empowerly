@@ -234,3 +234,12 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--act); }
   body * { visibility: hidden; } .slip, .slip * { visibility: visible; } .slip { position: absolute; inset: 0 0 auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .app { --ink: #14163a; --tint: #f3f1ea; --line: #dcdae3; }
 }
 .app td select { width: auto; min-width: 136px; }
+
+/* Two-step sign-in */
+.qr { width: min(240px, 100%); justify-self: center; background: #fff; border-radius: var(--r); }
+.qr path { fill: #14163a; }
+.app-key { display: block; margin-top: 8px; padding: 10px 12px; background: var(--tint); border-radius: var(--r); font-size: 16px; letter-spacing: .04em; }
+.spare-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.spare-keys li { background: var(--sun); color: var(--navy); border-bottom: 4px solid #10123a; padding: 10px; text-align: center; font: 700 17px Consolas, Menlo, monospace; }
+.modal .otp i { color: var(--navy); }
+.check { display: flex; gap: 10px; align-items: center; }

@@ -34,6 +34,16 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void resetEmail() throws IOException {
+        String page = templates.reset("Asha Rao", "530964");
+        save("reset.html", page);
+        assertTrue(page.contains("Asha, choose a new password"));
+        assertTrue(page.contains(">530964</strong>"));
+        assertTrue(page.contains("It works for 10 minutes"));
+        assertFalse(page.contains("{{"));
+    }
+
+    @Test
     void contactEmail() throws IOException {
         ContactMessage m = new ContactMessage();
         m.setName("Mei <b>Lin</b>");

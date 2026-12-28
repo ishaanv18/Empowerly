@@ -10,8 +10,11 @@ import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.index.Indexed;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -46,6 +49,25 @@ public class User {
 
     @LastModifiedDate
     private LocalDateTime updatedAt;
+
+    // Two-step sign-in. The secrets are encrypted and the recovery codes hashed; none of them leave the server.
+    private boolean mfaEnabled = false;
+
+    @JsonIgnore
+    private String mfaSecret;
+
+    @JsonIgnore
+    private String mfaPendingSecret;
+
+    @JsonIgnore
+    private long mfaLastStep = -1;
+
+    @JsonIgnore
+    private List<String> mfaRecoveryCodes = new ArrayList<>();
+
+    // Sign-ins older than this no longer count. Set when the password is reset.
+    @JsonIgnore
+    private Instant signedOutBefore;
 
     public enum Department {
         FINANCE,

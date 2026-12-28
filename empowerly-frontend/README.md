@@ -20,7 +20,7 @@ Opens on http://localhost:5173. Keep that port: the backend only accepts live-ca
 | Folder | What it holds |
 | --- | --- |
 | `src/site` | Home, features, how it works, contact |
-| `src/auth` | Sign in, sign up, email code |
+| `src/auth` | Sign in, two-step codes, sign up, email code, forgotten password |
 | `src/app` | The signed-in app; one file per area in `pages` |
 | `src/lib` | API calls, session, formatting |
 | `src/ui` | Shared buttons, fields, tables, dialogs |
@@ -32,3 +32,11 @@ Opens on http://localhost:5173. Keep that port: the backend only accepts live-ca
 ## Roles
 
 Sign-up always creates an employee. To make the first admin, put their email in the backend's `ADMIN_EMAILS` setting before they sign up. Admins then set everyone else's role on the People page.
+
+## Password reset and two-step sign-in
+
+Both are free. Reset codes go out through the same Brevo account as sign-up codes. Two-step sign-in uses any authenticator app (TOTP), so no text messages are sent.
+
+People turn two-step sign-in on under **Your account** and get eight recovery codes. If someone loses both their phone and the codes, an admin can reset it on the People page.
+
+App secrets are encrypted with a key made from the backend's `JWT_SECRET`. Changing that setting signs everyone out and makes existing authenticator and recovery codes unreadable, so an admin would have to reset two-step sign-in for each person who uses it.

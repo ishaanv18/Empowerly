@@ -57,6 +57,7 @@ public class CallAccessInterceptor implements ChannelInterceptor {
             throw new AccessDeniedException("Sign in to join a call");
         }
         User user = userRepository.findById(jwtUtil.getUserIdFromToken(token))
+                .filter(u -> jwtUtil.isStillSignedIn(token, u))
                 .orElseThrow(() -> new AccessDeniedException("Sign in to join a call"));
         return new UsernamePasswordAuthenticationToken(user.getId(), null, List.of());
     }

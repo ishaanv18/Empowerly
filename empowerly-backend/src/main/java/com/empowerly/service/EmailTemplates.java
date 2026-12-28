@@ -29,6 +29,7 @@ public class EmailTemplates {
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("d MMMM yyyy, h:mm a", Locale.ENGLISH);
 
     private final String codePage = read("code.html");
+    private final String resetPage = read("reset.html");
     private final String contactPage = read("contact.html");
     private final String art;
     private final int minutes;
@@ -39,14 +40,24 @@ public class EmailTemplates {
     }
 
     public String code(String fullName, String code) {
-        Map<String, String> slots = shared("You received this because this address was used to sign up.");
+        return codeEmail(codePage, "You received this because this address was used to sign up.", fullName, code,
+                minutes);
+    }
+
+    public String reset(String fullName, String code) {
+        return codeEmail(resetPage, "You received this because a password reset was asked for with this address.",
+                fullName, code, (int) PasswordResetService.CODE_LIFE.toMinutes());
+    }
+
+    private String codeEmail(String page, String footer, String fullName, String code, int life) {
+        Map<String, String> slots = shared(footer);
         slots.put("name", text(firstName(fullName)));
         slots.put("code", text(code));
-        slots.put("minutes", String.valueOf(minutes));
+        slots.put("minutes", String.valueOf(life));
         for (int i = 0; i < code.length(); i++) {
             slots.put("d" + (i + 1), text(code.substring(i, i + 1)));
         }
-        return fill(codePage, slots);
+        return fill(page, slots);
     }
 
     public String contact(ContactMessage message) {

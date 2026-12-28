@@ -70,6 +70,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // Get the actual User object
                     var user = userOptional.get();
 
+                    if (!jwtUtil.isStillSignedIn(token, user)) {
+                        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                        return;
+                    }
+
                     // Use the stored role, not the token's, so a role change takes effect at once
                     String role = user.getRole().name();
 

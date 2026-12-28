@@ -60,6 +60,7 @@ class AccessControlTest {
     @MockBean ContactService contact;
     @MockBean AdminService admin;
     @MockBean UserService userService;
+    @MockBean Attempts attempts;
 
     @BeforeEach
     void people() {
@@ -88,7 +89,7 @@ class AccessControlTest {
 
     @ParameterizedTest(name = "{0} {1} needs {2}")
     @CsvSource({
-            "GET,/api/users,HR", "GET,/api/users/x,HR", "DELETE,/api/users/x,ADMIN",
+            "GET,/api/users,HR", "GET,/api/users/x,HR", "DELETE,/api/users/x,ADMIN", "DELETE,/api/users/x/mfa,ADMIN",
             "GET,/api/admin/stats,HR", "GET,/api/attendance/all,HR",
             "GET,/api/leave/all,HR", "GET,/api/leave/pending,HR",
             "POST,/api/leave/approve/x,HR", "POST,/api/leave/reject/x,HR",

@@ -2,8 +2,10 @@ package com.empowerly.service;
 
 import com.empowerly.config.JwtUtil;
 import com.empowerly.dto.*;
+import com.empowerly.model.MfaChallenge;
 import com.empowerly.model.OTP;
 import com.empowerly.model.User;
+import com.empowerly.repository.MfaChallengeRepository;
 import com.empowerly.repository.OTPRepository;
 import com.empowerly.repository.UserRepository;
 import org.slf4j.Logger;
@@ -15,11 +17,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Random;
 
 @Service
 public class AuthService {
@@ -43,6 +48,18 @@ public class AuthService {
 
     @Autowired
     private AuditLogService auditLogService;
+
+    @Autowired
+    private MfaService mfaService;
+
+    @Autowired
+    private MfaChallengeRepository challenges;
+
+    @Autowired
+    private Attempts attempts;
+
+    private static final Duration CHALLENGE_LIFE = Duration.ofMinutes(5);
+    private final SecureRandom random = new SecureRandom();
 
     // Comma-separated emails that become admins once verified. This is how the first admin is made.
     @Value("${admin.emails:}")
@@ -108,6 +125,8 @@ public class AuthService {
 
     @Transactional
     public AuthResponse verifyOTP(OTPVerificationRequest request) {
+        attempts.count("verify", request.getEmail(), 10);
+
         // Find OTP record
         Optional<OTP> otpOptional = otpRepository.findByEmailAndOtpCode(request.getEmail(), request.getOtp());
 
@@ -210,23 +229,16 @@ public class AuthService {
                 throw new RuntimeException("Account is deactivated");
             }
 
-            String token = jwtUtil.generateToken(user.getEmail(), user.getId(), user.getRole().name());
-
-            logger.info("User logged in successfully: {}", user.getEmail());
-
-            // Log successful login
-            auditLogService.logAction(
-                    user.getId(),
-                    "LOGIN",
-                    "USER",
-                    user.getId(),
-                    "User logged in: " + user.getEmail(),
-                    Map.of("email", user.getEmail(), "role", user.getRole().toString()),
-                    null,
-                    null);
-
-            return new AuthResponse(token, user.getId(), user.getName(), user.getEmail(),
-                    user.getRole(), user.getDepartment());
+            if (user.isMfaEnabled()) {
+                byte[] id = new byte[32];
+                random.nextBytes(id);
+                MfaChallenge challenge = challenges.save(new MfaChallenge(
+                        Base64.getUrlEncoder().withoutPadding().encodeToString(id), user.getId(), Instant.now()));
+                AuthResponse next = new AuthResponse();
+                next.setMfaChallenge(challenge.getId());
+                return next;
+            }
+            return signedIn(user);
         } catch (RuntimeException e) {
             // If user not found, log with null userId
             if (e.getMessage().equals("Invalid email or password")) {
@@ -244,6 +256,54 @@ public class AuthService {
             }
             throw e;
         }
+    }
+
+    /** The second step of signing in: a code from the authenticator app, or a recovery code. */
+    public AuthResponse verifyMfa(String challengeId, String code) {
+        MfaChallenge challenge = challenges.findById(challengeId == null ? "" : challengeId)
+                .filter(c -> c.getCreatedAt().plus(CHALLENGE_LIFE).isAfter(Instant.now()))
+                .orElseThrow(() -> new RuntimeException("This took too long. Sign in again."));
+        User user = userRepository.findById(challenge.getUserId())
+                .filter(User::isActive)
+                .orElseThrow(() -> new RuntimeException("This took too long. Sign in again."));
+        // The password may have been reset since it was typed
+        if (user.getSignedOutBefore() != null && challenge.getCreatedAt().isBefore(user.getSignedOutBefore())) {
+            throw new RuntimeException("This took too long. Sign in again.");
+        }
+        try {
+            // An admin may have reset it in the meantime; the password was right, so that is enough
+            if (user.isMfaEnabled()) {
+                mfaService.requireCode(user, code);
+            }
+        } catch (RuntimeException e) {
+            auditLogService.logAction(user.getId(), "LOGIN", "USER", user.getId(),
+                    "Failed login attempt: Wrong two-step code",
+                    Map.of("email", user.getEmail(), "reason", "Wrong two-step code"), null, null,
+                    "FAILURE", "Wrong two-step code");
+            throw e;
+        }
+        challenges.delete(challenge);
+        return signedIn(user);
+    }
+
+    private AuthResponse signedIn(User user) {
+        String token = jwtUtil.generateToken(user.getEmail(), user.getId(), user.getRole().name());
+
+        logger.info("User logged in successfully: {}", user.getEmail());
+
+        // Log successful login
+        auditLogService.logAction(
+                user.getId(),
+                "LOGIN",
+                "USER",
+                user.getId(),
+                "User logged in: " + user.getEmail(),
+                Map.of("email", user.getEmail(), "role", user.getRole().toString()),
+                null,
+                null);
+
+        return new AuthResponse(token, user.getId(), user.getName(), user.getEmail(),
+                user.getRole(), user.getDepartment());
     }
 
     @Transactional
@@ -272,7 +332,6 @@ public class AuthService {
     }
 
     private String generateOTP() {
-        Random random = new Random();
         int otp = 100000 + random.nextInt(900000);
         return String.valueOf(otp);
     }

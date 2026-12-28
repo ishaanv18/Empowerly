@@ -2,7 +2,7 @@
 export const FEATURES = [
   { id: 'accounts', name: 'Accounts and sign-in', who: ['Employee', 'HR', 'Admin'],
     line: 'Sign up with your work details, confirm your email, and you are in.',
-    points: ['A six-digit code is emailed to you and lasts five minutes. You can ask for a new one.', 'Passwords need eight characters with upper and lower case, a number and a symbol, and are stored hashed.', 'A sign-in lasts 24 hours, then you sign in again.'] },
+    points: ['A six-digit code is emailed to you and lasts five minutes. You can ask for a new one.', 'Passwords need eight characters with upper and lower case, a number and a symbol, and are stored hashed.', 'Forgot your password? A code sent to your email lets you choose a new one, and signs out every device.', 'Turn on two-step sign-in and a free app on your phone gives you a second code to type. Eight recovery codes cover a lost phone.', 'A sign-in lasts 24 hours, then you sign in again.'] },
   { id: 'attendance', name: 'Attendance', who: ['Employee', 'HR', 'Admin'],
     line: 'One button in, one button out.',
     points: ['Arriving after 10:00 is marked late. Under four hours is a half day. Anything past eight hours is overtime.', 'Each month adds up into days present, hours worked and overtime.', 'Open days close themselves at midnight, India time.', 'HR and admins see the whole team and can export it as a spreadsheet file.'] },

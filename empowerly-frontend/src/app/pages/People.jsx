@@ -18,6 +18,10 @@ export function People() {
     if (!(await ask({ title: `Remove ${p.name}?`, body: `This deletes ${p.email} and all data linked to the account. It can’t be undone.`, label: 'Remove account', danger: true }))) return
     if (await run(p.id, () => api.users.remove(p.id), `${p.name} was removed.`)) all.reload()
   }
+  const resetMfa = async (p) => {
+    if (!(await ask({ title: `Reset two-step sign-in for ${p.name}?`, body: 'Do this only if they’ve lost their phone and recovery codes. Speak to them first, not by email: someone pretending to be them could ask too. Their password alone will be enough until they turn it on again.', label: 'Reset it', danger: true }))) return
+    if (await run(p.id, () => api.users.resetMfa(p.id), `${p.name} can sign in with their password.`)) all.reload()
+  }
   const setRoleOf = async (p, next) => {
     const body = next === 'EMPLOYEE' ? 'They will lose access to everyone else’s records.' : next === 'HR' ? 'They will see everyone’s pay, leave and reviews.' : 'They will be able to approve payroll, change roles and remove accounts.'
     if (!(await ask({ title: `Make ${p.name} ${next === 'HR' ? 'HR' : next === 'ADMIN' ? 'an admin' : 'an employee'}?`, body, label: 'Change role' }))) return
@@ -32,7 +36,7 @@ export function People() {
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)} options={[['', 'All'], 'EMPLOYEE', 'HR', 'ADMIN']} />
       </div>
       <Load of={all}>
-        {() => rows.length ? <Table head={['Person', 'Email', 'Department', 'Role', 'Joined', 'Email check', '']} rows={rows.map((p) => ({ key: p.id, cells: [<span className="who"><Avatar name={p.name} size={30} />{p.name}</span>, p.email, words(p.department), user.role === 'ADMIN' && p.id !== user.id && p.verified ? <select className="plain-input" aria-label={`Role of ${p.name}`} value={p.role} disabled={busy === p.id} onChange={(e) => setRoleOf(p, e.target.value)}>{['EMPLOYEE', 'HR', 'ADMIN'].map((r) => <option key={r} value={r}>{words(r)}</option>)}</select> : words(p.role), date(p.createdAt), <Status value={p.verified ? 'ACTIVE' : 'PENDING'} label={p.verified ? 'Confirmed' : 'Not confirmed'} />, user.role === 'ADMIN' && p.id !== user.id && <Button small kind="quiet" busy={busy === p.id} onClick={() => remove(p)}>Remove</Button>] }))} /> : <Empty title="No one matches" />}
+        {() => rows.length ? <Table head={['Person', 'Email', 'Department', 'Role', 'Joined', 'Email check', '']} rows={rows.map((p) => ({ key: p.id, cells: [<span className="who"><Avatar name={p.name} size={30} />{p.name}</span>, p.email, words(p.department), user.role === 'ADMIN' && p.id !== user.id && p.verified ? <select className="plain-input" aria-label={`Role of ${p.name}`} value={p.role} disabled={busy === p.id} onChange={(e) => setRoleOf(p, e.target.value)}>{['EMPLOYEE', 'HR', 'ADMIN'].map((r) => <option key={r} value={r}>{words(r)}</option>)}</select> : words(p.role), date(p.createdAt), <Status value={p.verified ? 'ACTIVE' : 'PENDING'} label={p.verified ? 'Confirmed' : 'Not confirmed'} />, user.role === 'ADMIN' && p.id !== user.id && <span className="actions">{p.mfaEnabled && <Button small kind="quiet" busy={busy === p.id} onClick={() => resetMfa(p)}>Reset two-step</Button>}<Button small kind="quiet" busy={busy === p.id} onClick={() => remove(p)}>Remove</Button></span>] }))} /> : <Empty title="No one matches" />}
       </Load>
       {confirm}
     </>

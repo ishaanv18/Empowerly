@@ -10,6 +10,7 @@ import Contact from './site/Contact'
 import SignIn from './auth/SignIn'
 import SignUp from './auth/SignUp'
 import Verify from './auth/Verify'
+import Forgot from './auth/Forgot'
 
 const Office = lazy(() => import('./app/Office'))
 
@@ -41,6 +42,7 @@ export default function App() {
           </Route>
           <Route path="signin" element={<SignIn />} />
           <Route path="signup" element={<SignUp />} />
+          <Route path="forgot" element={<Forgot />} />
           <Route path="verify" element={<Verify />} />
           <Route path="app/*" element={<Guard><Office /></Guard>} />
         </Routes>

@@ -5,16 +5,7 @@ import { useAuth } from '../lib/providers'
 import { isoDay } from '../lib/format'
 import { Button, Field, Select } from '../ui'
 import AuthShell from './AuthShell'
-import PasswordField from './PasswordField'
-
-// Mirrors SignupRequest.java. The server's own validation messages never reach the browser, so check here first.
-const RULES = [
-  ['8 characters or more', (p) => p.length >= 8],
-  ['An upper-case letter', (p) => /[A-Z]/.test(p)],
-  ['A lower-case letter', (p) => /[a-z]/.test(p)],
-  ['A number', (p) => /\d/.test(p)],
-  ['One of @ $ ! % * ? &', (p) => /[@$!%*?&]/.test(p)],
-]
+import NewPassword, { badSymbol, strength } from './NewPassword'
 
 export default function SignUp() {
   const { user } = useAuth()
@@ -26,10 +17,9 @@ export default function SignUp() {
   if (user) return <Navigate to="/app" replace />
 
   const set = (k) => ({ value: f[k], required: true, onChange: (e) => setF({ ...f, [k]: e.target.value }) })
-  const badChar = f.password && !/^[A-Za-z\d@$!%*?&]*$/.test(f.password)
-  const met = RULES.filter(([, ok]) => ok(f.password)).length
+  const badChar = badSymbol(f.password)
   const parts = [f.name.trim().length >= 2, /^\S+@\S+\.\S+$/.test(f.email), !!f.dateOfBirth, !!f.department]
-  const progress = (parts.filter(Boolean).length + (badChar ? 0 : met / RULES.length)) / (parts.length + 1)
+  const progress = (parts.filter(Boolean).length + strength(f.password)) / (parts.length + 1)
 
   const submit = async (e) => {
     e.preventDefault()
@@ -57,8 +47,7 @@ export default function SignUp() {
           <Field label="Date of birth" type="date" max={isoDay(new Date(Date.now() - 864e5))} autoComplete="bday" {...set('dateOfBirth')} />
           <Select label="Department" options={[['', 'Choose one'], ['FINANCE', 'Finance'], ['HR', 'HR'], ['BACKEND', 'Backend'], ['FRONTEND', 'Frontend'], ['DEVOPS', 'DevOps']]} {...set('department')} />
         </div>
-        <PasswordField label="Password" autoComplete="new-password" error={badChar && 'Only letters, numbers and @ $ ! % * ? & are accepted.'} {...set('password')} />
-        <ul className="ticks rules">{RULES.map(([t, ok]) => <li key={t} className={ok(f.password) ? 'done' : ''}>{t}</li>)}</ul>
+        <NewPassword {...set('password')} />
         {error && (
           <p className="form-error" role="alert">
             {error}{' '}

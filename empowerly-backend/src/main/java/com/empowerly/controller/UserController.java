@@ -2,6 +2,7 @@ package com.empowerly.controller;
 
 import com.empowerly.model.User;
 import com.empowerly.repository.UserRepository;
+import com.empowerly.service.MfaService;
 import com.empowerly.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final UserService userService;
+    private final MfaService mfaService;
 
     @GetMapping
     @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
@@ -48,6 +50,18 @@ public class UserController {
         try {
             User.Role role = User.Role.valueOf(String.valueOf(request.get("role")));
             return ResponseEntity.ok(userService.changeRole(id, role, authentication.getName()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", String.valueOf(e.getMessage())));
+        }
+    }
+
+    /** Turns off two-step sign-in for someone who lost their phone and recovery codes. */
+    @DeleteMapping("/{id}/mfa")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> resetMfa(@PathVariable String id, Authentication authentication) {
+        try {
+            mfaService.reset(id, authentication.getName());
+            return ResponseEntity.ok(Map.of("message", "Two-step sign-in was reset"));
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", String.valueOf(e.getMessage())));
         }

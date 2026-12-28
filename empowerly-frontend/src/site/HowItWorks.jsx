@@ -14,13 +14,13 @@ const LIMITS = [['5 min', 'a sign-up code lasts'], ['24 h', 'a sign-in lasts'], 
 const STACK = [
   ['Interface', 'React 19, Vite, Motion', 'This site and the app behind sign-in'],
   ['Server', 'Java 17, Spring Boot 3.2', 'REST API, scheduled jobs, PDF letters'],
-  ['Security', 'Spring Security, JWT, BCrypt', 'Stateless tokens and hashed passwords'],
+  ['Security', 'Spring Security, JWT, BCrypt', 'Signed tokens, hashed passwords, authenticator codes'],
   ['Data', 'MongoDB', 'Expiring records for codes and audit entries'],
   ['Live calls', 'WebRTC, STOMP over SockJS', 'Browsers connect directly after an introduction'],
   ['AI', 'Groq, Llama 3.3 70B', 'Assistant, skill plans, quote ideas'],
-  ['Email', 'Brevo', 'Sign-up codes and contact notifications'],
+  ['Email', 'Brevo', 'Sign-up and reset codes, contact notifications'],
 ]
-const API = [['Attendance', '/api/attendance', 9], ['Chat', '/api/chat', 9], ['Leave', '/api/leave', 11], ['Meetings', '/api/meetings', 11], ['Reviews', '/api/reviews', 15], ['Payroll', '/api/payroll', 15], ['Feedback', '/api/feedback', 10], ['Motivation wall', '/api/motivation', 9], ['Security', '/api/security', 11], ['Documents', '/api/documents', 7], ['Audit log', '/api/audit-logs', 5], ['People', '/api/users', 6], ['Sign-in', '/api/auth', 4], ['Skills', '/api/skills', 4], ['Contact', '/api/contact', 4], ['Assistant, usage, stats', '/api/chatbot …', 3]]
+const API = [['Attendance', '/api/attendance', 9], ['Chat', '/api/chat', 9], ['Leave', '/api/leave', 11], ['Meetings', '/api/meetings', 11], ['Reviews', '/api/reviews', 15], ['Payroll', '/api/payroll', 15], ['Feedback', '/api/feedback', 10], ['Motivation wall', '/api/motivation', 9], ['Security', '/api/security', 11], ['Documents', '/api/documents', 7], ['Audit log', '/api/audit-logs', 5], ['People', '/api/users', 8], ['Sign-in', '/api/auth', 7], ['Two-step sign-in', '/api/account/mfa', 5], ['Skills', '/api/skills', 4], ['Contact', '/api/contact', 4], ['Assistant, usage, stats', '/api/chatbot …', 3]]
 
 export default function HowItWorks() {
   const [trip, setTrip] = useState('checkin')

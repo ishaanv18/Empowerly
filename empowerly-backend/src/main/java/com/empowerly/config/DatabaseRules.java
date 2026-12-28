@@ -1,8 +1,12 @@
 package com.empowerly.config;
 
 import com.empowerly.model.Conversation;
+import com.empowerly.model.MfaChallenge;
 import com.empowerly.model.OTP;
+import com.empowerly.model.PasswordReset;
 import com.empowerly.model.User;
+import com.empowerly.service.Attempts;
+import com.empowerly.service.PasswordResetService;
 import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.slf4j.Logger;
@@ -52,6 +56,12 @@ public class DatabaseRules {
         });
         add("one sign-up code per email",
                 () -> mongo.indexOps(OTP.class).ensureIndex(new Index("email", Sort.Direction.ASC).unique()));
+        add("password reset codes expire", () -> mongo.indexOps(PasswordReset.class).ensureIndex(
+                new Index("createdAt", Sort.Direction.ASC).expire(PasswordResetService.CODE_LIFE)));
+        add("two-step sign-ins expire", () -> mongo.indexOps(MfaChallenge.class).ensureIndex(
+                new Index("createdAt", Sort.Direction.ASC).expire(CODE_LIFE)));
+        add("old attempt counts expire", () -> mongo.indexOps(Attempts.COLLECTION).ensureIndex(
+                new Index("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO)));
         add("fast chat lookup",
                 () -> mongo.indexOps(Conversation.class).ensureIndex(new Index("participantIds", Sort.Direction.ASC)));
     }

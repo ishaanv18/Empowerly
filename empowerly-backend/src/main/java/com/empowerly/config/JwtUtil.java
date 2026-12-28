@@ -1,5 +1,6 @@
 package com.empowerly.config;
 
+import com.empowerly.model.User;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -64,6 +65,14 @@ public class JwtUtil {
                 .getPayload();
 
         return claims.get("role", String.class);
+    }
+
+    /** False for sign-ins made before the person's password was reset. */
+    public boolean isStillSignedIn(String token, User user) {
+        Date issued = Jwts.parser().verifyWith(getSigningKey()).build()
+                .parseSignedClaims(token).getPayload().getIssuedAt();
+        return user.getSignedOutBefore() == null
+                || (issued != null && !issued.toInstant().isBefore(user.getSignedOutBefore()));
     }
 
     public boolean validateToken(String token) {

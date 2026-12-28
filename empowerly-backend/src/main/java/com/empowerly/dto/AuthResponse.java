@@ -19,6 +19,9 @@ public class AuthResponse {
     private User.Department department;
     private String message;
 
+    // Set instead of a token when the password was right but a code is still needed
+    private String mfaChallenge;
+
     public AuthResponse(String token, String id, String name, String email, User.Role role,
             User.Department department) {
         this.token = token;
