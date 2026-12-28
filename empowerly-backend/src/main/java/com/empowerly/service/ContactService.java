@@ -29,10 +29,8 @@ public class ContactService {
             String emailSubject = "New Contact Form Submission: " + contactMessage.getSubject();
             String emailBody = buildEmailBody(contactMessage);
 
-            emailService.sendEmail(adminEmail, emailSubject, emailBody);
-
-            // Mark email as sent
-            savedMessage.setEmailSent(true);
+            // sendEmail reports failure by returning false, not by throwing
+            savedMessage.setEmailSent(emailService.sendEmail(adminEmail, emailSubject, emailBody));
             contactMessageRepository.save(savedMessage);
         } catch (Exception e) {
             // Log error but don't fail the submission

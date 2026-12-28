@@ -20,6 +20,26 @@ const FALLBACK = {
   500: 'The server ran into a problem. Try again in a moment.',
 }
 
+// The host puts an idle server to sleep, and waking it takes a minute or two. Say so when a first request drags.
+const IDLE = 10 * 60 * 1000
+let lastAnswer = 0
+let waiting = 0
+const tellWaking = (on) => window.dispatchEvent(new CustomEvent('empowerly:waking', { detail: on }))
+
+async function reach(url, options) {
+  const timer = setTimeout(() => Date.now() - lastAnswer > IDLE && tellWaking(true), 5000)
+  waiting++
+  try {
+    const res = await fetch(url, options)
+    lastAnswer = Date.now()
+    return res
+  } finally {
+    clearTimeout(timer)
+    waiting--
+    if (!waiting || Date.now() - lastAnswer < IDLE) tellWaking(false)
+  }
+}
+
 async function request(method, path, { body, params, blob } = {}) {
   const session = readSession()
   const isPublic = path.startsWith('/auth/') || path === '/contact/submit'
@@ -29,7 +49,7 @@ async function request(method, path, { body, params, blob } = {}) {
 
   let res
   try {
-    res = await fetch(`${API_URL}${path}${query ? `?${query}` : ''}`, {
+    res = await reach(`${API_URL}${path}${query ? `?${query}` : ''}`, {
       method,
       headers: {
         ...(body !== undefined && { 'Content-Type': 'application/json' }),

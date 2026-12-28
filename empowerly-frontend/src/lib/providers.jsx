@@ -13,6 +13,7 @@ export function Providers({ children }) {
   const [user, setUser] = useState(readSession)
   const [toasts, setToasts] = useState([])
   const [theme, setTheme] = useState(() => localStorage.getItem('empowerly.theme') || 'day')
+  const [waking, setWaking] = useState(false)
   const n = useRef(0)
 
   const toast = useCallback((text, kind = 'ok') => {
@@ -47,6 +48,12 @@ export function Providers({ children }) {
     }
   }, [user, signOut, toast])
 
+  useEffect(() => {
+    const told = (e) => setWaking(e.detail)
+    window.addEventListener('empowerly:waking', told)
+    return () => window.removeEventListener('empowerly:waking', told)
+  }, [])
+
   useEffect(() => { localStorage.setItem('empowerly.theme', theme) }, [theme])
 
   const auth = useMemo(() => ({ user, signIn, signOut }), [user, signIn, signOut])
@@ -58,6 +65,12 @@ export function Providers({ children }) {
         <Auth.Provider value={auth}>{children}</Auth.Provider>
         <div className="toasts" role="status" aria-live="polite">
           <AnimatePresence>
+            {waking && (
+              <motion.div key="waking" layout className="toast waking" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 40 }}>
+                <span className="spin" aria-hidden="true" />
+                <span>The server is waking up. This can take about two minutes, so keep this page open.</span>
+              </motion.div>
+            )}
             {toasts.map((t) => (
               <motion.div
                 key={t.id}

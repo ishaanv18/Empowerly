@@ -82,7 +82,7 @@ public class ChatbotService {
             requestBody.put("temperature", 0.7);
             requestBody.put("max_tokens", 1024);
 
-            logger.info("Sending request to Groq API for user {}: {}", userId, userMessage);
+            logger.info("Sending request to Groq API for user {}", userId); // never log what people ask
 
             // Make API call
             String response = groqWebClient.post()

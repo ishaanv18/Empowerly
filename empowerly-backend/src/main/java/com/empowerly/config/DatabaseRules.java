@@ -1,0 +1,74 @@
+package com.empowerly.config;
+
+import com.empowerly.model.Conversation;
+import com.empowerly.model.OTP;
+import com.empowerly.model.User;
+import lombok.RequiredArgsConstructor;
+import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
+import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+
+/**
+ * Spring no longer creates the indexes written on the models, so the ones the app relies on are made here.
+ * A rule that can't be added is logged and skipped: it must never stop the app from starting.
+ *
+ * AuditLog's index is left out on purpose. It deletes entries older than 15 days, so creating it would
+ * erase existing history.
+ */
+@Component
+@RequiredArgsConstructor
+public class DatabaseRules {
+
+    private static final Logger logger = LoggerFactory.getLogger(DatabaseRules.class);
+    private static final Duration CODE_LIFE = Duration.ofMinutes(5);
+
+    private final MongoTemplate mongo;
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void apply() {
+        add("one account per email", () -> {
+            int shared = emailsUsedTwice();
+            if (shared > 0) {
+                throw new IllegalStateException(shared + " email(s) have more than one account; remove the extras first");
+            }
+            mongo.indexOps(User.class).ensureIndex(new Index("email", Sort.Direction.ASC).unique());
+        });
+        add("sign-up codes expire", () -> {
+            // These no longer work, and leftovers could break the one-code-per-email rule below
+            mongo.remove(Query.query(Criteria.where("createdAt").lt(LocalDateTime.now().minus(CODE_LIFE))), OTP.class);
+            mongo.indexOps(OTP.class).ensureIndex(new Index("createdAt", Sort.Direction.ASC).expire(CODE_LIFE));
+        });
+        add("one sign-up code per email",
+                () -> mongo.indexOps(OTP.class).ensureIndex(new Index("email", Sort.Direction.ASC).unique()));
+        add("fast chat lookup",
+                () -> mongo.indexOps(Conversation.class).ensureIndex(new Index("participantIds", Sort.Direction.ASC)));
+    }
+
+    private int emailsUsedTwice() {
+        return mongo.aggregate(Aggregation.newAggregation(
+                Aggregation.group("email").count().as("accounts"),
+                Aggregation.match(Criteria.where("accounts").gt(1))), User.class, Document.class)
+                .getMappedResults().size();
+    }
+
+    private void add(String rule, Runnable work) {
+        try {
+            work.run();
+            logger.info("Database rule on: {}", rule);
+        } catch (Exception e) {
+            logger.error("Database rule NOT on: {}. {}", rule, e.getMessage());
+        }
+    }
+}

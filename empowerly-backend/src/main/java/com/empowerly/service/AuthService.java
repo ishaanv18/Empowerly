@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,7 +73,12 @@ public class AuthService {
         user.setVerified(false);
         user.setActive(true);
 
-        userRepository.save(user);
+        try {
+            userRepository.save(user);
+        } catch (DuplicateKeyException e) {
+            // Two sign-ups at the same moment: the database lets only one through
+            throw new RuntimeException("Email already registered");
+        }
         logger.info("User created (unverified): {}", user.getEmail());
 
         // Log audit trail
@@ -272,6 +278,7 @@ public class AuthService {
     }
 
     private void saveOTP(String email, String otpCode) {
+        otpRepository.deleteByEmail(email); // one live code per email
         OTP otp = new OTP();
         otp.setEmail(email);
         otp.setOtpCode(otpCode);
