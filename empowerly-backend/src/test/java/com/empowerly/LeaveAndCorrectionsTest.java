@@ -17,7 +17,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,6 +32,7 @@ class LeaveAndCorrectionsTest {
     @Mock LeaveRepository leaves;
     @Mock UserRepository users;
     @Mock LeaveBalanceRepository balances;
+    @Mock LeaveDaysRepository yearly;
     @Mock AttendanceRepository attendance;
     @Mock AuditLogService audit;
     @Mock NoticeService notices;
@@ -122,6 +125,94 @@ class LeaveAndCorrectionsTest {
         assertEquals(2, old.getNumberOfDays());
         assertFalse(old.getIsUnpaid());
         assertEquals(10, balance.getCasualLeaveUsed());
+    }
+
+    private LeaveBalance year(int year) {
+        LeaveBalance b = new LeaveBalance();
+        b.setYear(year);
+        when(balances.findByUserAndYear(any(), org.mockito.ArgumentMatchers.eq(year))).thenReturn(Optional.of(b));
+        return b;
+    }
+
+    @Test
+    void leaveCountsInTheYearItIsTaken() {
+        LeaveBalance old = year(2026), next = year(2027);
+        old.setCasualLeaveUsed(10);
+        assertFalse(apply("2027-01-04", "2027-01-05").getIsUnpaid());
+        assertTrue(apply("2026-12-30", "2027-01-04").getIsUnpaid()); // Nothing left in 2026
+
+        old.setCasualLeaveUsed(8);
+        Leave l = apply("2026-12-30", "2027-01-04");
+        assertFalse(l.getIsUnpaid());
+        when(leaves.findById("leave")).thenReturn(Optional.of(l));
+        leaveService.approveLeave("leave", "hr", "");
+        assertEquals(10, old.getCasualLeaveUsed());
+        assertEquals(2, next.getCasualLeaveUsed());
+        assertEquals(Map.of("2026", 2, "2027", 2), l.getDaysByYear());
+    }
+
+    @Test
+    void hrSetsTheYearlyDays() {
+        int now = LocalDate.now().getYear();
+        Map<Integer, LeaveDays> kept = new TreeMap<>();
+        when(yearly.save(any())).thenAnswer(i -> {
+            LeaveDays d = i.getArgument(0);
+            kept.put(d.getYear(), d);
+            return d;
+        });
+        when(yearly.findFirstByYearLessThanEqualOrderByYearDesc(any())).thenAnswer(i -> kept.entrySet().stream()
+                .filter(e -> e.getKey() <= i.<Integer>getArgument(0)).map(Map.Entry::getValue).reduce((a, b) -> b));
+        when(balances.findByUserAndYear(any(), anyInt())).thenReturn(Optional.empty());
+
+        leaveService.setYearlyDays(now, new LeaveDays(null, 12, 8, 6), "hr");
+        assertEquals(12, leaveService.getLeaveBalance("asha", now).getCasualLeaveTotal());
+        assertEquals(10, leaveService.getLeaveBalance("asha", now + 1).getCasualLeaveTotal());
+        leaveService.setYearlyDays(now + 1, new LeaveDays(null, 15, 0, 6), "hr");
+        assertEquals(12, leaveService.getLeaveBalance("asha", now).getCasualLeaveTotal());
+        assertEquals(15, leaveService.getLeaveBalance("asha", now + 2).getCasualLeaveTotal());
+        assertEquals(10, leaveService.getLeaveBalance("asha", now - 1).getCasualLeaveTotal());
+        verify(balances, never()).save(any()); // Looking never writes
+
+        assertThrows(IllegalArgumentException.class, () -> leaveService.setYearlyDays(now - 1, new LeaveDays(null, 1, 1, 1), "hr"));
+        assertThrows(IllegalArgumentException.class, () -> leaveService.setYearlyDays(now, new LeaveDays(null, -1, 1, 1), "hr"));
+        assertThrows(IllegalArgumentException.class, () -> leaveService.setYearlyDays(now, new LeaveDays(null, null, 1, 1), "hr"));
+    }
+
+    @Test
+    void olderLeaveInTheWrongYearIsListedAndMovedOnce() {
+        int now = LocalDate.now().getYear();
+        LeaveBalance current = year(now), next = year(now + 1);
+        current.setCasualLeaveUsed(6);
+        Leave l = new Leave();
+        l.setId("leave");
+        l.setEmployee(users.findById("asha").orElseThrow());
+        l.setStatus(Leave.LeaveStatus.APPROVED);
+        l.setStartDate(LocalDate.of(now + 1, 1, 11)); // Any whole week has five working days
+        l.setEndDate(LocalDate.of(now + 1, 1, 17));
+        l.setNumberOfDays(5);
+        l.setCreatedAt(LocalDateTime.now());
+        l.setApprovedAt(LocalDateTime.now());
+        when(leaves.findById("leave")).thenReturn(Optional.of(l));
+        when(leaves.findByStatusOrderByCreatedAtAsc(Leave.LeaveStatus.APPROVED)).thenReturn(List.of(l));
+
+        assertEquals(now, leaveService.miscounted().get(0).countedIn());
+        assertTrue(leaveService.recount("leave", "hr").isEmpty());
+        assertEquals(1, current.getCasualLeaveUsed());
+        assertEquals(5, next.getCasualLeaveUsed());
+        assertThrows(IllegalArgumentException.class, () -> leaveService.recount("leave", "hr"));
+        assertEquals(5, next.getCasualLeaveUsed());
+
+        // Wrongly unpaid: becomes paid, and this year gets nothing back
+        l.setDaysByYear(null);
+        l.setIsUnpaid(true);
+        leaveService.recount("leave", "hr");
+        assertFalse(l.getIsUnpaid());
+        assertEquals(1, current.getCasualLeaveUsed());
+        assertEquals(10, next.getCasualLeaveUsed());
+
+        l.setDaysByYear(null);
+        l.setIsUnpaid(true);
+        assertTrue(leaveService.miscounted().isEmpty()); // Doesn't fit, so unpaid is right
     }
 
     private AttendanceCorrection ask(LocalDate date, String in, String out) {

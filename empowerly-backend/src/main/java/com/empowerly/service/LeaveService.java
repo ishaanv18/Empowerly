@@ -4,9 +4,11 @@ import com.empowerly.dto.LeaveRequest;
 import com.empowerly.model.Attendance;
 import com.empowerly.model.Leave;
 import com.empowerly.model.LeaveBalance;
+import com.empowerly.model.LeaveDays;
 import com.empowerly.model.User;
 import com.empowerly.repository.AttendanceRepository;
 import com.empowerly.repository.LeaveBalanceRepository;
+import com.empowerly.repository.LeaveDaysRepository;
 import com.empowerly.repository.LeaveRepository;
 import com.empowerly.repository.UserRepository;
 import org.slf4j.Logger;
@@ -21,6 +23,8 @@ import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 @Service
 public class LeaveService {
@@ -35,6 +39,9 @@ public class LeaveService {
 
     @Autowired
     private LeaveBalanceRepository leaveBalanceRepository;
+
+    @Autowired
+    private LeaveDaysRepository leaveDays;
 
     @Autowired
     private AttendanceRepository attendanceRepository;
@@ -76,17 +83,14 @@ public class LeaveService {
         leave.setStatus(Leave.LeaveStatus.PENDING);
 
         // Weekly days off and holidays don't use up leave
-        leave.setNumberOfDays(calendar.workingDays(leave.getStartDate(), leave.getEndDate()).size());
+        List<LocalDate> workingDays = calendar.workingDays(leave.getStartDate(), leave.getEndDate());
+        leave.setNumberOfDays(workingDays.size());
         if (leave.getNumberOfDays() == 0) {
             throw new RuntimeException("Those are already days off, so you don't need leave");
         }
 
-        // Get or create leave balance for current year
-        int currentYear = LocalDate.now().getYear();
-        LeaveBalance balance = getOrCreateLeaveBalance(user, currentYear);
-
-        // Check if sufficient leave available
-        if (!balance.hasAvailableLeave(leave.getLeaveType(), leave.getNumberOfDays())) {
+        // Each day counts against the year it falls in
+        if (!fits(user, leave.getLeaveType(), workingDays)) {
             leave.setIsUnpaid(true);
             logger.warn("Insufficient leave balance for user: {}. Marking as unpaid.", user.getEmail());
         }
@@ -152,20 +156,12 @@ public class LeaveService {
         leave.setApprovedBy(hrUser);
         leave.setApprovedAt(LocalDateTime.now());
 
-        // The calendar may have changed since they asked. Fewer days can also mean it now fits their balance
+        // The calendar, the yearly days or the balance may have changed since they asked, so it may now fit
         List<LocalDate> workingDays = calendar.workingDays(leave.getStartDate(), leave.getEndDate());
-        LeaveBalance balance = getOrCreateLeaveBalance(leave.getEmployee(), LocalDate.now().getYear());
-        if (workingDays.size() < leave.getNumberOfDays() && leave.getIsUnpaid()
-                && balance.hasAvailableLeave(leave.getLeaveType(), workingDays.size())) {
+        if (unpaid(leave) && fits(leave.getEmployee(), leave.getLeaveType(), workingDays)) {
             leave.setIsUnpaid(false);
         }
-        leave.setNumberOfDays(workingDays.size());
-
-        // Deduct leave from balance if not unpaid
-        if (!leave.getIsUnpaid()) {
-            balance.deductLeave(leave.getLeaveType(), leave.getNumberOfDays());
-            leaveBalanceRepository.save(balance);
-        }
+        count(leave, workingDays);
 
         // Mark attendance as LEAVE for approved dates
         markAttendanceForLeave(leave, workingDays);
@@ -291,7 +287,7 @@ public class LeaveService {
 
         // Filter leaves for the specified year
         List<Leave> yearLeaves = leaves.stream()
-                .filter(l -> l.getStartDate().getYear() == year)
+                .filter(l -> l.getStartDate().getYear() <= year && l.getEndDate().getYear() >= year)
                 .toList();
 
         Map<String, Object> report = new HashMap<>();
@@ -313,14 +309,143 @@ public class LeaveService {
         return report;
     }
 
+    /** Only saved once something is counted, so looking at a balance never writes one. */
     private LeaveBalance getOrCreateLeaveBalance(User user, int year) {
-        return leaveBalanceRepository.findByUserAndYear(user, year)
-                .orElseGet(() -> {
-                    LeaveBalance newBalance = new LeaveBalance();
-                    newBalance.setUser(user);
-                    newBalance.setYear(year);
-                    return leaveBalanceRepository.save(newBalance);
-                });
+        LeaveBalance balance = leaveBalanceRepository.findByUserAndYear(user, year).orElseGet(() -> {
+            LeaveBalance fresh = new LeaveBalance();
+            fresh.setUser(user);
+            fresh.setYear(year);
+            return fresh;
+        });
+        leaveDays.findFirstByYearLessThanEqualOrderByYearDesc(year).ifPresent(d -> {
+            balance.setCasualLeaveTotal(d.getCasual());
+            balance.setSickLeaveTotal(d.getSick());
+            balance.setPaidLeaveTotal(d.getPaid());
+        });
+        return balance;
+    }
+
+    private static boolean unpaid(Leave leave) {
+        return Boolean.TRUE.equals(leave.getIsUnpaid());
+    }
+
+    private static Map<Integer, Integer> byYear(List<LocalDate> days) {
+        return days.stream().collect(Collectors.groupingBy(LocalDate::getYear, TreeMap::new,
+                Collectors.summingInt(d -> 1)));
+    }
+
+    /** Leave is paid or unpaid as a whole, so every year it touches needs enough days left. */
+    private boolean fits(User user, Leave.LeaveType type, List<LocalDate> days) {
+        return byYear(days).entrySet().stream()
+                .allMatch(e -> getOrCreateLeaveBalance(user, e.getKey()).hasAvailableLeave(type, e.getValue()));
+    }
+
+    /** Takes paid leave off the balance of each year it falls in, and notes how it was counted. */
+    private void count(Leave leave, List<LocalDate> days) {
+        Map<String, Integer> counted = new TreeMap<>();
+        byYear(days).forEach((year, n) -> {
+            counted.put(String.valueOf(year), n);
+            if (!unpaid(leave)) {
+                LeaveBalance balance = getOrCreateLeaveBalance(leave.getEmployee(), year);
+                balance.deductLeave(leave.getLeaveType(), n);
+                leaveBalanceRepository.save(balance);
+            }
+        });
+        leave.setNumberOfDays(days.size());
+        leave.setDaysByYear(counted);
+    }
+
+    /** The days everyone gets this year and next. */
+    public List<LeaveDays> yearlyDays() {
+        int year = LocalDate.now().getYear();
+        return List.of(yearlyDays(year), yearlyDays(year + 1));
+    }
+
+    private LeaveDays yearlyDays(int year) {
+        LeaveBalance usual = new LeaveBalance();
+        return leaveDays.findFirstByYearLessThanEqualOrderByYearDesc(year)
+                .map(d -> new LeaveDays(year, d.getCasual(), d.getSick(), d.getPaid()))
+                .orElseGet(() -> new LeaveDays(year, usual.getCasualLeaveTotal(), usual.getSickLeaveTotal(),
+                        usual.getPaidLeaveTotal()));
+    }
+
+    public List<LeaveDays> setYearlyDays(int year, LeaveDays chosen, String hrUserId) {
+        int now = LocalDate.now().getYear();
+        if (year != now && year != now + 1) {
+            throw new IllegalArgumentException("You can only change this year or next year");
+        }
+        for (Integer n : new Integer[] { chosen.getCasual(), chosen.getSick(), chosen.getPaid() }) {
+            if (n == null || n < 0 || n > 100) {
+                throw new IllegalArgumentException("Use a whole number of days from 0 to 100");
+            }
+        }
+        // Next year follows this one until it's set, so fix it first or changing this year would change it too
+        LeaveDays next = yearlyDays(now + 1);
+        if (year == now) {
+            leaveDays.save(next);
+        }
+        leaveDays.save(new LeaveDays(year, chosen.getCasual(), chosen.getSick(), chosen.getPaid()));
+        auditLogService.logAction(hrUserId, "LEAVE_DAYS_UPDATE", "LEAVE", String.valueOf(year),
+                "Yearly leave changed for " + year,
+                Map.of("casual", chosen.getCasual(), "sick", chosen.getSick(), "paid", chosen.getPaid()), null, null);
+        return yearlyDays();
+    }
+
+    /** Approved leave from before days were counted in the year they fall in. */
+    public record Miscounted(String id, String name, Leave.LeaveType leaveType, LocalDate startDate, LocalDate endDate,
+            int numberOfDays, boolean unpaid, int countedIn) {
+    }
+
+    public List<Miscounted> miscounted() {
+        return leaveRepository.findByStatusOrderByCreatedAtAsc(Leave.LeaveStatus.APPROVED).stream()
+                .filter(this::isMiscounted)
+                .map(l -> new Miscounted(l.getId(), l.getEmployee().getName(), l.getLeaveType(), l.getStartDate(),
+                        l.getEndDate(), l.getNumberOfDays(), unpaid(l), countedIn(l)))
+                .toList();
+    }
+
+    /** Paid leave came off the year of approval. Unpaid leave was measured against the year it was asked for. */
+    private static int countedIn(Leave leave) {
+        boolean asked = unpaid(leave) && leave.getCreatedAt() != null;
+        return (asked ? leave.getCreatedAt() : leave.getApprovedAt()).getYear();
+    }
+
+    private boolean isMiscounted(Leave leave) {
+        LocalDate today = LocalDate.now();
+        if (leave.getDaysByYear() != null || leave.getApprovedAt() == null || leave.getEmployee() == null
+                || leave.getEndDate().getYear() < today.getYear()) {
+            return false;
+        }
+        int year = countedIn(leave);
+        if (leave.getStartDate().getYear() == year && leave.getEndDate().getYear() == year) {
+            return false;
+        }
+        // Months that are over have usually been paid already, so unpaid leave in them stays as it is
+        return !unpaid(leave) || (!leave.getStartDate().isBefore(today.withDayOfMonth(1))
+                && fits(leave.getEmployee(), leave.getLeaveType(),
+                        calendar.workingDays(leave.getStartDate(), leave.getEndDate())));
+    }
+
+    @Transactional
+    public List<Miscounted> recount(String leaveId, String hrUserId) {
+        Leave leave = getLeaveById(leaveId);
+        if (leave.getStatus() != Leave.LeaveStatus.APPROVED || !isMiscounted(leave)) {
+            throw new IllegalArgumentException("This leave is already counted in the right year");
+        }
+        int from = countedIn(leave);
+        if (unpaid(leave)) {
+            leave.setIsUnpaid(false);
+        } else {
+            LeaveBalance old = getOrCreateLeaveBalance(leave.getEmployee(), from);
+            old.deductLeave(leave.getLeaveType(), -leave.getNumberOfDays());
+            leaveBalanceRepository.save(old);
+        }
+        count(leave, calendar.workingDays(leave.getStartDate(), leave.getEndDate()));
+        leaveRepository.save(leave);
+        auditLogService.logAction(hrUserId, "LEAVE_RECOUNT", "LEAVE", leaveId,
+                "Leave counted again for " + leave.getEmployee().getName(),
+                Map.of("wasCountedIn", from, "nowCountedIn", leave.getDaysByYear().toString()), null, null);
+        return miscounted();
     }
 
     private boolean hasOverlappingLeaves(User user, LocalDate startDate, LocalDate endDate) {

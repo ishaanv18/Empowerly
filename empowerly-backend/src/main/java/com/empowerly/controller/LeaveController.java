@@ -5,6 +5,7 @@ import com.empowerly.dto.LeaveActionRequest;
 import com.empowerly.dto.LeaveDTO;
 import com.empowerly.dto.LeaveRequest;
 import com.empowerly.model.Leave;
+import com.empowerly.model.LeaveDays;
 import com.empowerly.service.LeaveService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -126,6 +127,35 @@ public class LeaveController {
             error.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(error);
         }
+    }
+
+    /** Everyone may see the yearly days. Only HR and admins may change them. */
+    @GetMapping("/days")
+    public List<LeaveDays> yearlyDays() {
+        return leaveService.yearlyDays();
+    }
+
+    @PutMapping("/days/{year}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public List<LeaveDays> setYearlyDays(@PathVariable int year, @RequestBody LeaveDays days, Authentication who) {
+        return leaveService.setYearlyDays(year, days, who.getName());
+    }
+
+    @GetMapping("/miscounted")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public List<LeaveService.Miscounted> miscounted() {
+        return leaveService.miscounted();
+    }
+
+    @PostMapping("/miscounted/{leaveId}")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public List<LeaveService.Miscounted> recount(@PathVariable String leaveId, Authentication who) {
+        return leaveService.recount(leaveId, who.getName());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, String>> refused(IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
     }
 
     @GetMapping("/{leaveId}")

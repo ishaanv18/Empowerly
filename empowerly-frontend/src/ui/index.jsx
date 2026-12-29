@@ -189,7 +189,7 @@ export function useAction() {
       setBusy(key)
       try {
         const out = await fn()
-        if (done) toast(done)
+        if (done) toast(typeof done === 'function' ? done(out) : done)
         return out === undefined || out === null ? true : out
       } catch (e) {
         toast(e.message, 'bad')

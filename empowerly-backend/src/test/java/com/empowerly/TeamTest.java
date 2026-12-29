@@ -26,6 +26,7 @@ class TeamTest {
     @Mock LeaveRepository leaves;
     @Mock UserRepository users;
     @Mock LeaveBalanceRepository balances;
+    @Mock LeaveDaysRepository yearly;
     @Mock AttendanceRepository attendance;
     @Mock AuditLogService audit;
     @Mock NoticeService notices;

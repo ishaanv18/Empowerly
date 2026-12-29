@@ -58,16 +58,17 @@ public class LeaveBalance {
         }
     }
 
+    /** A minus number of days gives them back. */
     public void deductLeave(Leave.LeaveType leaveType, int days) {
         switch (leaveType) {
             case CASUAL_LEAVE:
-                casualLeaveUsed += days;
+                casualLeaveUsed = Math.max(0, casualLeaveUsed + days);
                 break;
             case SICK_LEAVE:
-                sickLeaveUsed += days;
+                sickLeaveUsed = Math.max(0, sickLeaveUsed + days);
                 break;
             case PAID_LEAVE:
-                paidLeaveUsed += days;
+                paidLeaveUsed = Math.max(0, paidLeaveUsed + days);
                 break;
         }
     }

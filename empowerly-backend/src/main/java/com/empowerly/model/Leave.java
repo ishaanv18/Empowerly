@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Data
 @NoArgsConstructor
@@ -37,6 +38,9 @@ public class Leave {
     private LeaveStatus status = LeaveStatus.PENDING;
 
     private Boolean isUnpaid = false;
+
+    /** Working days in each year, set on approval. Leave approved before 2027 has none and was counted in the year of approval. */
+    private Map<String, Integer> daysByYear;
 
     private String hrRemarks;
 

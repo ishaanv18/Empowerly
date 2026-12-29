@@ -103,7 +103,7 @@ class AssistantTest {
     @Test
     void knowsTheRealRulesAndOnlyTellsStaffAboutStaffPages() throws Exception {
         ask2().andExpect(status().isOk());
-        assertTrue(sent.contains("10 casual, 7 sick, 5 paid"));
+        assertTrue(sent.contains("10, 7 and 5 unless changed"));
         assertTrue(sent.contains("there is no mobile app"));
         assertTrue(sent.contains("The person asking is an employee"));
         assertFalse(sent.contains("New payroll run"));

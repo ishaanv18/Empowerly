@@ -101,7 +101,7 @@ export default function Home() {
             Message any colleague, then schedule a video call with them. Calls run browser to browser, with camera, microphone and screen sharing.
           </Chapter>
           <Chapter hour={13} title="They need a break" demo={<LeaveDemo log={log} />}>
-            Everyone starts the year with 10 casual, 7 sick and 5 paid days. A request goes to HR, who approve it or send it back with a reason.
+            Everyone starts the year with casual, sick and paid days, and HR sets how many. A request goes to HR or your manager, who approve it or decline it with a reason.
           </Chapter>
           <Chapter hour={15} title="They look back" demo={<ScoreDemo />}>
             HR opens a review cycle with a deadline. You rate yourself and write about your wins and goals. HR adds its view, and both make the final score.

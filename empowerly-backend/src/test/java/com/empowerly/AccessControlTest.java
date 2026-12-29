@@ -103,6 +103,7 @@ class AccessControlTest {
             "PUT,/api/payroll/entry/x,HR", "POST,/api/payroll/salary-structure,HR",
             "GET,/api/payroll/salary-structures,HR", "GET,/api/payroll/salary-structure/x,HR",
             "POST,/api/payroll/x/approve,ADMIN", "PUT,/api/calendar/days-off,HR",
+            "PUT,/api/leave/days/2027,HR", "GET,/api/leave/miscounted,HR", "POST,/api/leave/miscounted/x,HR",
             "PUT,/api/calendar/holidays/2027-01-26,HR", "DELETE,/api/calendar/holidays/2027-01-26,HR", "POST,/api/payroll/x/reject,ADMIN",
             "POST,/api/reviews/cycles,HR", "PUT,/api/reviews/cycles/x/publish,HR", "PUT,/api/reviews/cycles/x/close,HR",
             "PUT,/api/reviews/cycles/x/reopen,HR", "PUT,/api/reviews/cycles/x/extend,HR",
@@ -123,7 +124,7 @@ class AccessControlTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves",
+    @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves", "/api/leave/days",
             "/api/team", "/api/team/leaves", "/api/team/corrections",
             "/api/team/calendar?year=2027&month=1", "/api/notifications" })
     void employeesKeepTheirOwnPages(String path) throws Exception {
