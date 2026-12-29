@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { date, dayMonth, daysBetween, isoDay, plural, weekday, words } from '../../lib/format'
+import { date, dayMonth, isoDay, plural, weekday, words, workingDays } from '../../lib/format'
 import { Area, Avatar, Button, Empty, Field, Load, Modal, PageHead, Panel, Select, Status, Table, Tabs, useAction, useConfirm } from '../../ui'
 import { LeaveSquares } from './Today'
 
@@ -18,7 +18,8 @@ export function MyLeave() {
   const [run, busy] = useAction()
   const [ask, confirm] = useConfirm()
   const set = (k) => ({ value: f[k], required: true, onChange: (e) => setF({ ...f, [k]: e.target.value }) })
-  const days = Math.max(0, daysBetween(f.startDate, f.endDate))
+  const chosen = cal.data && f.startDate && f.endDate >= f.startDate
+  const days = chosen ? workingDays(cal.data, f.startDate, f.endDate) : 0
   const k = KEY[f.leaveType]
   const left = balance.data ? balance.data[`${k}LeaveTotal`] - balance.data[`${k}LeaveUsed`] : null
 
@@ -48,7 +49,8 @@ export function MyLeave() {
             <Field label="Last day" type="date" min={f.startDate || isoDay()} {...set('endDate')} />
           </div>
           <Area label="Reason" rows={3} {...set('reason')} />
-          {days > 0 && left !== null && <p className={days > left ? 'form-error' : ''}>{days > left ? `${plural(days, 'day')} is more than the ${left} you have left, so all of it will be unpaid.` : `${plural(days, 'day')}, leaving ${left - days} of this type. Weekends count.`}</p>}
+          {days > 0 && left !== null && <p className={days > left ? 'form-error' : ''}>{days > left ? `${plural(days, 'day')} is more than the ${left} you have left, so all of it will be unpaid.` : `${plural(days, 'day')}, leaving ${left - days} of this type. Days off and holidays aren’t counted.`}</p>}
+          {chosen && days === 0 && <p className="form-error">Those are already days off, so you don’t need leave.</p>}
           <Button type="submit" busy={busy === 'apply'}>Send request</Button>
         </form>
       </Modal>

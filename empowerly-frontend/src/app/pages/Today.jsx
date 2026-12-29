@@ -93,11 +93,13 @@ function Desk({ role }) {
   const voices = useApi(() => api.feedback.stats())
   const stats = useApi(() => api.admin.stats())
   const all = useApi(() => api.attendance.all())
+  const fixes = useApi(() => api.attendance.fixes())
   const waiting = runs.data?.filter((r) => r.status === (role === 'ADMIN' ? 'PENDING_APPROVAL' : 'DRAFT')).length
   const inToday = all.data?.filter((a) => a.date === isoDay() && a.status !== 'LEAVE')
   const items = [
     [stats.data && all.data ? `${new Set(inToday.map((a) => a.userEmail)).size} / ${stats.data.totalUsers}` : null, 'came in today', '/app/team-attendance'],
     [leaves.data?.length, 'leave requests waiting', '/app/leave-requests'],
+    [fixes.data?.filter((c) => c.status === 'PENDING').length, 'corrections waiting', '/app/team-attendance?show=corrections'],
     [waiting, role === 'ADMIN' ? 'payroll runs to approve' : 'payroll drafts open', '/app/payroll'],
     [voices.data?.pending, 'feedback notes unread', '/app/feedback-inbox'],
   ]

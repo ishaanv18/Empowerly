@@ -45,6 +45,9 @@ public class LeaveService {
     @Autowired
     private NoticeService notices;
 
+    @Autowired
+    private WorkCalendarService calendar;
+
     @Transactional
     public Leave applyLeave(String userId, LeaveRequest request) {
         User user = userRepository.findById(userId)
@@ -53,6 +56,10 @@ public class LeaveService {
         // Validate dates
         if (request.getEndDate().isBefore(request.getStartDate())) {
             throw new RuntimeException("End date cannot be before start date");
+        }
+
+        if (request.getEndDate().isAfter(request.getStartDate().plusYears(1))) {
+            throw new RuntimeException("Leave can't be longer than a year");
         }
 
         // Check for overlapping leaves
@@ -68,8 +75,11 @@ public class LeaveService {
         leave.setReason(request.getReason());
         leave.setStatus(Leave.LeaveStatus.PENDING);
 
-        // Calculate duration
-        leave.calculateDuration();
+        // Weekly days off and holidays don't use up leave
+        leave.setNumberOfDays(calendar.workingDays(leave.getStartDate(), leave.getEndDate()).size());
+        if (leave.getNumberOfDays() == 0) {
+            throw new RuntimeException("Those are already days off, so you don't need leave");
+        }
 
         // Get or create leave balance for current year
         int currentYear = LocalDate.now().getYear();
@@ -142,16 +152,23 @@ public class LeaveService {
         leave.setApprovedBy(hrUser);
         leave.setApprovedAt(LocalDateTime.now());
 
+        // The calendar may have changed since they asked. Fewer days can also mean it now fits their balance
+        List<LocalDate> workingDays = calendar.workingDays(leave.getStartDate(), leave.getEndDate());
+        LeaveBalance balance = getOrCreateLeaveBalance(leave.getEmployee(), LocalDate.now().getYear());
+        if (workingDays.size() < leave.getNumberOfDays() && leave.getIsUnpaid()
+                && balance.hasAvailableLeave(leave.getLeaveType(), workingDays.size())) {
+            leave.setIsUnpaid(false);
+        }
+        leave.setNumberOfDays(workingDays.size());
+
         // Deduct leave from balance if not unpaid
         if (!leave.getIsUnpaid()) {
-            int currentYear = LocalDate.now().getYear();
-            LeaveBalance balance = getOrCreateLeaveBalance(leave.getEmployee(), currentYear);
             balance.deductLeave(leave.getLeaveType(), leave.getNumberOfDays());
             leaveBalanceRepository.save(balance);
         }
 
         // Mark attendance as LEAVE for approved dates
-        markAttendanceForLeave(leave);
+        markAttendanceForLeave(leave, workingDays);
 
         Leave saved = leaveRepository.save(leave);
         logger.info("Leave approved by: {} for employee: {} ({} days deducted from {})",
@@ -317,10 +334,8 @@ public class LeaveService {
                 });
     }
 
-    private void markAttendanceForLeave(Leave leave) {
-        LocalDate currentDate = leave.getStartDate();
-
-        while (!currentDate.isAfter(leave.getEndDate())) {
+    private void markAttendanceForLeave(Leave leave, List<LocalDate> workingDays) {
+        for (LocalDate currentDate : workingDays) {
             // Create attendance record for each leave day
             Attendance attendance = new Attendance();
             attendance.setUser(leave.getEmployee());
@@ -338,8 +353,6 @@ public class LeaveService {
             attendanceRepository.save(attendance);
             logger.debug("Marked attendance as LEAVE for user: {} on date: {}",
                     leave.getEmployee().getEmail(), currentDate);
-
-            currentDate = currentDate.plusDays(1);
         }
     }
 }

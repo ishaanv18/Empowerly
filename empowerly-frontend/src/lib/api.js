@@ -110,6 +110,11 @@ export const api = {
     history: () => get('/attendance/history'),
     month: (year, month) => get('/attendance/stats/monthly', { year, month }),
     all: () => get('/attendance/all'),
+    askFix: (b) => post('/attendance/corrections', b),
+    myFixes: () => get('/attendance/corrections/mine'),
+    withdrawFix: (id) => del(`/attendance/corrections/${id}`),
+    fixes: () => get('/attendance/corrections'),
+    answerFix: (id, yes, remarks) => post(`/attendance/corrections/${id}/${yes ? 'approve' : 'reject'}`, { remarks }),
   },
   leave: {
     apply: (b) => post('/leave/apply', b),

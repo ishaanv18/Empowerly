@@ -64,7 +64,7 @@ export default function Calendar() {
   const cal = useApi(() => api.calendar.view())
   return (
     <>
-      <PageHead title="Work calendar" note="Payroll uses this to count working days. Payrolls that are already filled don’t change until you fill them again." />
+      <PageHead title="Work calendar" note="Payroll and leave use this to count working days. Payrolls that are already filled don’t change until you fill them again." />
       <Load of={cal}>
         {(c) => (
           <>

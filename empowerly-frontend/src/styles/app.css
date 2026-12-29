@@ -49,7 +49,7 @@
 .track .late { position: absolute; top: 0; bottom: 0; border-left: 2px dashed currentColor; font-style: normal; font-size: 13px; padding: 11px 8px; white-space: nowrap; z-index: 1; opacity: .85; }
 .late-hour .track b ~ u { background: #fff; }
 .hours { display: flex; justify-content: space-between; font-size: 14px; margin-top: 5px; font-variant-numeric: tabular-nums; }
-.desk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.desk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; }
 .desk a { display: grid; padding: 18px 20px; background: var(--navy); color: #fff; border-radius: 8px; text-decoration: none; height: 100%; }
 .night .desk a { background: var(--raise); }
 .desk a:hover { background: #30357c; }

@@ -11,7 +11,6 @@ import org.springframework.data.mongodb.core.mapping.DBRef;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 
 @Data
 @NoArgsConstructor
@@ -31,7 +30,7 @@ public class Leave {
 
     private LocalDate endDate;
 
-    private int numberOfDays;
+    private int numberOfDays; // Working days only
 
     private String reason;
 
@@ -51,12 +50,6 @@ public class Leave {
 
     @LastModifiedDate
     private LocalDateTime updatedAt;
-
-    public void calculateDuration() {
-        if (startDate != null && endDate != null) {
-            this.numberOfDays = (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
-        }
-    }
 
     public enum LeaveType {
         CASUAL_LEAVE,

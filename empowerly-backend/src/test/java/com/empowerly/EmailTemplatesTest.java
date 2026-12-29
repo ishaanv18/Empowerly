@@ -86,7 +86,7 @@ class EmailTemplatesTest {
         l.setStatus(status);
         l.setStartDate(LocalDate.of(2027, 1, 11));
         l.setEndDate(LocalDate.of(2027, 1, 13));
-        l.calculateDuration();
+        l.setNumberOfDays(3);
         l.setHrRemarks(remark);
         return l;
     }

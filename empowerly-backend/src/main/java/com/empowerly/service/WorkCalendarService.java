@@ -72,9 +72,14 @@ public class WorkCalendarService {
     }
 
     public List<LocalDate> workingDays(YearMonth month) {
+        return workingDays(month.atDay(1), month.atEndOfMonth());
+    }
+
+    /** Both days are included. */
+    public List<LocalDate> workingDays(LocalDate first, LocalDate last) {
         Map<DayOfWeek, List<Integer>> off = daysOff();
         Set<String> closed = holidays.findAll().stream().map(Holiday::getDate).collect(Collectors.toSet());
-        return month.atDay(1).datesUntil(month.plusMonths(1).atDay(1))
+        return first.datesUntil(last.plusDays(1))
                 .filter(d -> !off.getOrDefault(d.getDayOfWeek(), List.of()).contains((d.getDayOfMonth() + 6) / 7))
                 .filter(d -> !closed.contains(d.toString()))
                 .toList();

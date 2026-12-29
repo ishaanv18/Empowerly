@@ -55,6 +55,7 @@ class AccessControlTest {
     @MockBean AuditLogService audit;
     @MockBean PayrollService payroll;
     @MockBean WorkCalendarService calendar;
+    @MockBean AttendanceCorrectionService corrections;
     @MockBean PerformanceReviewService reviews;
     @MockBean LeaveService leaves;
     @MockBean AttendanceService attendance;
@@ -91,7 +92,8 @@ class AccessControlTest {
     @ParameterizedTest(name = "{0} {1} needs {2}")
     @CsvSource({
             "GET,/api/users,HR", "GET,/api/users/x,HR", "DELETE,/api/users/x,ADMIN", "DELETE,/api/users/x/mfa,ADMIN",
-            "GET,/api/admin/stats,HR", "GET,/api/attendance/all,HR",
+            "GET,/api/admin/stats,HR", "GET,/api/attendance/all,HR", "GET,/api/attendance/corrections,HR",
+            "POST,/api/attendance/corrections/x/approve,HR", "POST,/api/attendance/corrections/x/reject,HR",
             "GET,/api/leave/all,HR", "GET,/api/leave/pending,HR",
             "POST,/api/leave/approve/x,HR", "POST,/api/leave/reject/x,HR",
             "GET,/api/payroll,HR", "POST,/api/payroll,HR", "GET,/api/payroll/x,HR", "DELETE,/api/payroll/x,HR",

@@ -39,7 +39,18 @@ export const words = (s) => {
 const p2 = (n) => String(n).padStart(2, '0')
 export const isoDay = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 export const isoLocal = (d) => `${isoDay(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`
-export const daysBetween = (a, b) => (a && b ? Math.round((parse(b) - parse(a)) / 864e5) + 1 : 0)
+const WEEK = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
+/** Days from a to b that aren't weekly days off or holidays. The server counts the same way. */
+export function workingDays(cal, a, b) {
+  if (!a || !b) return 0
+  let n = 0
+  const end = parse(b)
+  for (let d = new Date(parse(a)), i = 0; d <= end && i < 367; d.setDate(d.getDate() + 1), i++) {
+    const off = cal.daysOff[WEEK[d.getDay()]]?.includes(Math.ceil(d.getDate() / 7))
+    if (!off && !cal.holidays.some((h) => h.date === isoDay(d))) n++
+  }
+  return n
+}
 export const hourOf = (d) => d.getHours() + d.getMinutes() / 60
 export const clock = (h) => {
   const m = Math.round(h * 60)

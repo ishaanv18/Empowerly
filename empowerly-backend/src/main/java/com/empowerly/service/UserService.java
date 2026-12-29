@@ -16,6 +16,7 @@ public class UserService {
         private final AttendanceRepository attendanceRepository;
         private final LeaveRepository leaveRepository;
         private final PayrollEntryRepository payrollEntryRepository;
+        private final AttendanceCorrectionRepository attendanceCorrectionRepository;
         private final PayslipRepository payslipRepository;
         private final SalaryStructureRepository salaryStructureRepository;
         private final PerformanceReviewRepository performanceReviewRepository;
@@ -141,6 +142,8 @@ public class UserService {
                 // ==================== ATTENDANCE DATA ====================
                 // Delete all attendance records (Attendance uses 'user' field)
                 attendanceRepository.findByUser(user).forEach(attendanceRepository::delete);
+
+                attendanceCorrectionRepository.deleteByUserId(userId);
 
                 // ==================== PAYROLL DATA ====================
                 // Delete all payroll entries (uses employeeId string)
