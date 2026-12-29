@@ -126,6 +126,16 @@ export const api = {
     approve: (id, remarks) => post(`/leave/approve/${id}`, { remarks }),
     reject: (id, remarks) => post(`/leave/reject/${id}`, { remarks }),
   },
+  team: {
+    view: () => get('/team'),
+    leave: {
+      all: () => get('/team/leaves'),
+      approve: (id, remarks) => post(`/team/leaves/${id}/approve`, { remarks }),
+      reject: (id, remarks) => post(`/team/leaves/${id}/reject`, { remarks }),
+    },
+    fixes: () => get('/team/corrections'),
+    answerFix: (id, yes, remarks) => post(`/team/corrections/${id}/${yes ? 'approve' : 'reject'}`, { remarks }),
+  },
   calendar: {
     view: () => get('/calendar'),
     daysOff: (b) => put('/calendar/days-off', b),
@@ -221,6 +231,7 @@ export const api = {
     all: () => get('/users'),
     colleagues: (query) => get('/users/search', { query }),
     setRole: (id, role) => put(`/users/${id}/role`, { role }),
+    setManager: (id, managerId) => put(`/users/${id}/manager`, { managerId }),
     resetMfa: (id) => del(`/users/${id}/mfa`),
     remove: (id) => del(`/users/${id}`),
   },

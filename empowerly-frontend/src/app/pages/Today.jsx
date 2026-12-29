@@ -45,7 +45,7 @@ export default function Today() {
         </div>
         <DayLine record={rec} />
       </section>
-      {user.role !== 'EMPLOYEE' && <Desk role={user.role} />}
+      {user.role !== 'EMPLOYEE' ? <Desk role={user.role} /> : <TeamDesk />}
       <div className="cols">
         <Panel title="Leave left this year" action={<Link to="/app/leave">Apply for leave</Link>}>
           <Load of={balance}>{(b) => <LeaveSquares b={b} />}</Load>
@@ -86,6 +86,16 @@ export const LeaveSquares = ({ b }) => (
     })}
   </dl>
 )
+
+/** Only shows for people with a team. */
+function TeamDesk() {
+  const team = useApi(() => api.team.view())
+  const leaves = useApi(() => api.team.leave.all())
+  const fixes = useApi(() => api.team.fixes())
+  if (!team.data?.members.length) return null
+  const count = (of) => of.data?.filter((x) => x.status === 'PENDING').length ?? '–'
+  return <ul className="desk">{[[count(leaves), 'team leave requests waiting'], [count(fixes), 'team corrections waiting']].map(([n, l]) => <li key={l}><Link to="/app/team"><strong>{n}</strong><span>{l}</span></Link></li>)}</ul>
+}
 
 function Desk({ role }) {
   const leaves = useApi(() => api.leave.pending())

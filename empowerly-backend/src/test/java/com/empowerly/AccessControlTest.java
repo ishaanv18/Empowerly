@@ -56,6 +56,7 @@ class AccessControlTest {
     @MockBean PayrollService payroll;
     @MockBean WorkCalendarService calendar;
     @MockBean AttendanceCorrectionService corrections;
+    @MockBean TeamService team;
     @MockBean PerformanceReviewService reviews;
     @MockBean LeaveService leaves;
     @MockBean AttendanceService attendance;
@@ -91,7 +92,7 @@ class AccessControlTest {
 
     @ParameterizedTest(name = "{0} {1} needs {2}")
     @CsvSource({
-            "GET,/api/users,HR", "GET,/api/users/x,HR", "DELETE,/api/users/x,ADMIN", "DELETE,/api/users/x/mfa,ADMIN",
+            "GET,/api/users,HR", "GET,/api/users/x,HR", "PUT,/api/users/x/manager,HR", "DELETE,/api/users/x,ADMIN", "DELETE,/api/users/x/mfa,ADMIN",
             "GET,/api/admin/stats,HR", "GET,/api/attendance/all,HR", "GET,/api/attendance/corrections,HR",
             "POST,/api/attendance/corrections/x/approve,HR", "POST,/api/attendance/corrections/x/reject,HR",
             "GET,/api/leave/all,HR", "GET,/api/leave/pending,HR",
@@ -121,7 +122,8 @@ class AccessControlTest {
     }
 
     @ParameterizedTest
-    @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves" })
+    @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves",
+            "/api/team", "/api/team/leaves", "/api/team/corrections" })
     void employeesKeepTheirOwnPages(String path) throws Exception {
         mvc.perform(as("EMPLOYEE", "GET", path)).andExpect(status().isOk());
     }

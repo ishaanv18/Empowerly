@@ -55,6 +55,20 @@ public class UserController {
         }
     }
 
+    /** Lets that manager answer this person's leave and corrections. Leave managerId out to clear it. */
+    @PutMapping("/{id}/manager")
+    @PreAuthorize("hasAnyRole('HR', 'ADMIN')")
+    public ResponseEntity<?> setManager(
+            @PathVariable String id,
+            @RequestBody Map<String, String> request,
+            Authentication authentication) {
+        try {
+            return ResponseEntity.ok(userService.setManager(id, request.get("managerId"), authentication.getName()));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", String.valueOf(e.getMessage())));
+        }
+    }
+
     /** Turns off two-step sign-in for someone who lost their phone and recovery codes. */
     @DeleteMapping("/{id}/mfa")
     @PreAuthorize("hasRole('ADMIN')")

@@ -80,6 +80,45 @@ public class UserService {
                 return saved;
         }
 
+        /** A blank manager clears it. Loops are refused, so two people can never approve each other's requests. */
+        @Transactional
+        public User setManager(String userId, String managerId, String staffId) {
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new RuntimeException("User not found"));
+                User manager = null;
+                if (managerId != null && !managerId.isBlank()) {
+                        manager = userRepository.findById(managerId)
+                                        .orElseThrow(() -> new RuntimeException("Manager not found"));
+                        if (!manager.isVerified()) {
+                                throw new RuntimeException("That manager hasn't confirmed their email yet");
+                        }
+                        java.util.Set<String> seen = new java.util.HashSet<>();
+                        for (User up = manager; up != null && seen.add(up.getId()); up = up.getManagerId() == null ? null
+                                        : userRepository.findById(up.getManagerId()).orElse(null)) {
+                                if (up.getId().equals(userId)) {
+                                        throw new RuntimeException(up == manager ? "Nobody can be their own manager"
+                                                        : manager.getName() + " already reports to " + user.getName());
+                                }
+                        }
+                }
+                user.setManagerId(manager == null ? null : manager.getId());
+                user.setUpdatedAt(LocalDateTime.now());
+                User saved = userRepository.save(user);
+
+                auditLogService.logAction(
+                                staffId,
+                                "UPDATE",
+                                "USER",
+                                saved.getId(),
+                                "Manager of " + saved.getEmail() + ": " + (manager == null ? "none" : manager.getEmail()),
+                                java.util.Map.of("email", saved.getEmail(), "manager",
+                                                manager == null ? "none" : manager.getEmail()),
+                                null,
+                                null);
+
+                return saved;
+        }
+
         @Transactional
         public User updateUser(String userId, User userDetails) {
                 User user = userRepository.findById(userId)
@@ -110,6 +149,12 @@ public class UserService {
                 // Verify user exists
                 User user = userRepository.findById(userId)
                                 .orElseThrow(() -> new RuntimeException("User not found"));
+
+                // Their team goes back to having no manager
+                userRepository.findByManagerId(userId).forEach(member -> {
+                        member.setManagerId(null);
+                        userRepository.save(member);
+                });
 
                 // ==================== MEETING DATA ====================
                 // Delete meeting participations where user is a participant

@@ -25,7 +25,7 @@ export function MyLeave() {
 
   const apply = async (e) => {
     e.preventDefault()
-    if (await run('apply', () => api.leave.apply(f), 'Request sent to HR.')) { setOpen(false); setF(blank); mine.reload() }
+    if (await run('apply', () => api.leave.apply(f), 'Request sent.')) { setOpen(false); setF(blank); mine.reload() }
   }
   const withdraw = async (l) => {
     if (!(await ask({ title: 'Withdraw this request?', body: `${words(l.leaveType)}, ${dayMonth(l.startDate)} to ${dayMonth(l.endDate)}.`, label: 'Withdraw request', danger: true }))) return
@@ -61,18 +61,22 @@ export function MyLeave() {
 
 export function LeaveRequests() {
   const all = useApi(() => api.leave.all(), [], { every: 60000 })
+  return <><PageHead title="Leave requests" /><LeaveAnswers all={all} via={api.leave} /></>
+}
+
+/** `via` is who is answering: api.leave for HR and admins, api.team.leave for a manager. */
+export function LeaveAnswers({ all, via }) {
   const [tab, setTab] = useState('PENDING')
   const [run, busy] = useAction()
   const [ask, confirm] = useConfirm()
   const answer = async (l, yes) => {
     const note = await ask({ title: yes ? `Approve leave for ${l.userName}?` : `Decline leave for ${l.userName}?`, body: `${words(l.leaveType)}, ${plural(l.numberOfDays, 'day')} from ${dayMonth(l.startDate)}.`, note: yes ? 'Remark (optional)' : 'Reason', required: !yes, label: yes ? 'Approve leave' : 'Decline leave', danger: !yes })
     if (note === false) return
-    if (await run(l.id, () => (yes ? api.leave.approve : api.leave.reject)(l.id, note.trim() || (yes ? '' : 'No reason given')), yes ? 'Leave approved.' : 'Leave declined.')) all.reload()
+    if (await run(l.id, () => (yes ? via.approve : via.reject)(l.id, note.trim() || (yes ? '' : 'No reason given')), yes ? 'Leave approved.' : 'Leave declined.')) all.reload()
   }
   const pending = all.data?.filter((l) => l.status === 'PENDING').length
   return (
     <>
-      <PageHead title="Leave requests" />
       <Tabs value={tab} onChange={setTab} options={[['PENDING', 'Waiting', pending], ['APPROVED', 'Approved'], ['REJECTED', 'Declined']]} />
       <Load of={all}>
         {(ls) => {

@@ -138,9 +138,8 @@ public class LeaveService {
         User hrUser = userRepository.findById(hrUserId)
                 .orElseThrow(() -> new RuntimeException("HR user not found"));
 
-        // Verify HR role
-        if (hrUser.getRole() != User.Role.HR && hrUser.getRole() != User.Role.ADMIN) {
-            throw new RuntimeException("Only HR or Admin can approve leaves");
+        if (!TeamService.mayAnswer(hrUser, leave.getEmployee())) {
+            throw new RuntimeException("Only HR, an admin or this person's manager can approve their leave");
         }
 
         if (leave.getStatus() != Leave.LeaveStatus.PENDING) {
@@ -203,9 +202,8 @@ public class LeaveService {
         User hrUser = userRepository.findById(hrUserId)
                 .orElseThrow(() -> new RuntimeException("HR user not found"));
 
-        // Verify HR role
-        if (hrUser.getRole() != User.Role.HR && hrUser.getRole() != User.Role.ADMIN) {
-            throw new RuntimeException("Only HR or Admin can reject leaves");
+        if (!TeamService.mayAnswer(hrUser, leave.getEmployee())) {
+            throw new RuntimeException("Only HR, an admin or this person's manager can reject their leave");
         }
 
         if (leave.getStatus() != Leave.LeaveStatus.PENDING) {

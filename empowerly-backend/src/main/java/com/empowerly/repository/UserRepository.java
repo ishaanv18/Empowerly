@@ -18,5 +18,7 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     List<User> findByDepartment(User.Department department);
 
+    List<User> findByManagerId(String managerId);
+
     List<User> findByVerified(boolean verified);
 }

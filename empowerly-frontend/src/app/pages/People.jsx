@@ -27,6 +27,12 @@ export function People() {
     if (!(await ask({ title: `Make ${p.name} ${next === 'HR' ? 'HR' : next === 'ADMIN' ? 'an admin' : 'an employee'}?`, body, label: 'Change role' }))) return
     if (await run(p.id, () => api.users.setRole(p.id, next), `${p.name}’s role was changed.`)) all.reload()
   }
+  const setManagerOf = async (p, id) => {
+    const boss = all.data.find((x) => x.id === id)
+    if (!(await ask({ title: boss ? `Make ${boss.name} the manager of ${p.name}?` : `Remove the manager of ${p.name}?`, body: boss ? `${boss.name} will see ${p.name}’s leave and attendance corrections, with the reasons, and can answer them. HR and admins still can too.` : 'Only HR and admins will answer their requests.', label: boss ? 'Set manager' : 'Remove manager' }))) return
+    if (await run(p.id, () => api.users.setManager(p.id, id), boss ? `${p.name} now reports to ${boss.name}.` : `${p.name} has no manager now.`)) all.reload()
+  }
+  const bosses = [...(all.data || [])].filter((x) => x.verified).sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
       <PageHead title="People" note={all.data && `${rows.length} of ${all.data.length}`} />
@@ -36,7 +42,7 @@ export function People() {
         <Select label="Role" value={role} onChange={(e) => setRole(e.target.value)} options={[['', 'All'], 'EMPLOYEE', 'HR', 'ADMIN']} />
       </div>
       <Load of={all}>
-        {() => rows.length ? <Table head={['Person', 'Email', 'Department', 'Role', 'Joined', 'Email check', '']} rows={rows.map((p) => ({ key: p.id, cells: [<span className="who"><Avatar name={p.name} size={30} />{p.name}</span>, p.email, words(p.department), user.role === 'ADMIN' && p.id !== user.id && p.verified ? <select className="plain-input" aria-label={`Role of ${p.name}`} value={p.role} disabled={busy === p.id} onChange={(e) => setRoleOf(p, e.target.value)}>{['EMPLOYEE', 'HR', 'ADMIN'].map((r) => <option key={r} value={r}>{words(r)}</option>)}</select> : words(p.role), date(p.createdAt), <Status value={p.verified ? 'ACTIVE' : 'PENDING'} label={p.verified ? 'Confirmed' : 'Not confirmed'} />, user.role === 'ADMIN' && p.id !== user.id && <span className="actions">{p.mfaEnabled && <Button small kind="quiet" busy={busy === p.id} onClick={() => resetMfa(p)}>Reset two-step</Button>}<Button small kind="quiet" busy={busy === p.id} onClick={() => remove(p)}>Remove</Button></span>] }))} /> : <Empty title="No one matches" />}
+        {() => rows.length ? <Table head={['Person', 'Department', 'Role', 'Manager', 'Joined', 'Email check', '']} rows={rows.map((p) => ({ key: p.id, cells: [<span className="who"><Avatar name={p.name} size={30} /><span>{p.name}<small>{p.email}</small></span></span>, words(p.department), user.role === 'ADMIN' && p.id !== user.id && p.verified ? <select className="plain-input" aria-label={`Role of ${p.name}`} value={p.role} disabled={busy === p.id} onChange={(e) => setRoleOf(p, e.target.value)}>{['EMPLOYEE', 'HR', 'ADMIN'].map((r) => <option key={r} value={r}>{words(r)}</option>)}</select> : words(p.role), <select className="plain-input" aria-label={`Manager of ${p.name}`} value={p.managerId || ''} disabled={busy === p.id} onChange={(e) => setManagerOf(p, e.target.value)}><option value="">None</option>{bosses.filter((x) => x.id !== p.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>, date(p.createdAt), <Status value={p.verified ? 'ACTIVE' : 'PENDING'} label={p.verified ? 'Confirmed' : 'Not confirmed'} />, user.role === 'ADMIN' && p.id !== user.id && <span className="actions">{p.mfaEnabled && <Button small kind="quiet" busy={busy === p.id} onClick={() => resetMfa(p)}>Reset two-step</Button>}<Button small kind="quiet" busy={busy === p.id} onClick={() => remove(p)}>Remove</Button></span>] }))} /> : <Empty title="No one matches" />}
       </Load>
       {confirm}
     </>

@@ -91,12 +91,12 @@ public class AttendanceCorrectionService {
             throw new IllegalArgumentException("Someone else has to answer your own request");
         }
         User staff = users.findById(staffId).orElseThrow(() -> new IllegalArgumentException("User not found"));
-        String before = "nothing changed";
-        if (yes) {
-            User person = users.findById(c.getUserId())
-                    .orElseThrow(() -> new IllegalArgumentException("That account no longer exists"));
-            before = apply(c, person);
+        User person = users.findById(c.getUserId())
+                .orElseThrow(() -> new IllegalArgumentException("That account no longer exists"));
+        if (!TeamService.mayAnswer(staff, person)) {
+            throw new IllegalArgumentException("Only HR, an admin or this person's manager can answer");
         }
+        String before = yes ? apply(c, person) : "nothing changed";
         c.setStatus(yes ? Leave.LeaveStatus.APPROVED : Leave.LeaveStatus.REJECTED);
         c.setRemark(remark == null ? "" : remark.trim());
         c.setAnsweredBy(staff.getName());

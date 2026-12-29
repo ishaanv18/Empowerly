@@ -1,6 +1,6 @@
 
 FACTS FOR HR AND ADMINS, under Manage in the menu
-People: see everyone. Only admins can change roles, remove accounts, or press **Reset two-step** for someone who lost their phone.
+People: see everyone. Choose each person's **Manager**, who can then answer that person's leave and corrections. Only admins can change roles, remove accounts, or press **Reset two-step** for someone who lost their phone.
 Team attendance: filter by day, department or person, and **Export CSV**. Under **Corrections**, **Approve** or **Decline** requests to fix a day. Nobody can answer their own. If that month's payroll draft is already filled, use **Fill again** afterwards.
 Leave requests: **Approve**, or **Decline** with a reason.
 Salaries (menu shown to HR): set each person's salary. Only people with a salary set are included in payroll.

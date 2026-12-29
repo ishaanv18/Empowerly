@@ -9,6 +9,8 @@ public interface AttendanceCorrectionRepository extends MongoRepository<Attendan
 
     List<AttendanceCorrection> findByUserIdOrderByCreatedAtDesc(String userId);
 
+    List<AttendanceCorrection> findByUserIdInOrderByCreatedAtDesc(List<String> userIds);
+
     List<AttendanceCorrection> findAllByOrderByCreatedAtDesc();
 
     void deleteByUserId(String userId);

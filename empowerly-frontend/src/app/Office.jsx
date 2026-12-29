@@ -28,6 +28,7 @@ import { FeedbackInbox, MyFeedback } from './pages/Feedback'
 import { ContactMessages, People } from './pages/People'
 import Documents from './pages/Documents'
 import Calendar from './pages/Calendar'
+import Team from './pages/Team'
 import { AuditLog, Security } from './pages/Security'
 
 const ALL = ['EMPLOYEE', 'HR', 'ADMIN']
@@ -38,6 +39,7 @@ const ROOMS = [
     ['attendance', 'Attendance', Clock, MyAttendance, ALL],
     ['leave', 'Leave', CalendarDays, MyLeave, ALL],
     ['payslips', 'Payslips', Wallet, MyPayslips, ALL],
+    ['team', 'My team', Users, Team, ALL],
     ['reviews', 'My reviews', Star, MyReviews, ALL],
     ['skills', 'Skills', BookOpen, Skills, ALL],
     ['account', 'Your account', KeyRound, Account, ALL],
@@ -75,6 +77,8 @@ export default function Office() {
     window.addEventListener('empowerly:read', unread.reload)
     return () => window.removeEventListener('empowerly:read', unread.reload)
   }, [unread.reload])
+  const team = useApi(() => api.team.view(), [user.id, pathname === '/app'])
+  const hasTeam = team.data?.members?.length > 0
   const groups = useMemo(() => ROOMS.map(([g, items]) => [g, items.filter((i) => i[4].includes(user.role))]).filter(([, i]) => i.length), [user.role])
   // Meetings fill the screen, so the room sits outside the shell.
   if (/^\/app\/room\//.test(pathname))
@@ -93,7 +97,7 @@ export default function Office() {
           {groups.map(([g, items]) => (
             <div key={g}>
               <h2>{g}</h2>
-              {items.map(([path, label, Icon]) => (
+              {items.filter(([path]) => path !== 'team' || hasTeam).map(([path, label, Icon]) => (
                 <NavLink key={path} to={`/app${path && `/${path}`}`} end={!path}>
                   {({ isActive }) => (
                     <>

@@ -23,7 +23,7 @@ export function MyAttendance() {
   const set = (k) => ({ value: f[k], required: true, onChange: (e) => setForm({ ...f, [k]: e.target.value }) })
   const send = async (e) => {
     e.preventDefault()
-    if (await run('fix', () => api.attendance.askFix(f), 'Request sent to HR.')) { setForm(null); fixes.reload() }
+    if (await run('fix', () => api.attendance.askFix(f), 'Request sent.')) { setForm(null); fixes.reload() }
   }
   const withdraw = async (c) => {
     if (!(await ask({ title: 'Withdraw this request?', body: `${dayMonth(c.date)}, ${span(c)}.`, label: 'Withdraw request', danger: true }))) return
@@ -86,7 +86,7 @@ export function MyAttendance() {
       </Load>
       <Modal open={!!form} onClose={() => setForm(null)} title="Correct a day">
         <form onSubmit={send}>
-          <p>Forgot to check in or out? Send the right times to HR. Nothing changes until they approve.</p>
+          <p>Forgot to check in or out? Send the right times. Nothing changes until HR or your manager approves.</p>
           <Field label="Day" type="date" min={daysAgo(60)} max={daysAgo(1)} hint="Up to 60 days back" {...set('date')} />
           <div className="row">
             <Field label="Checked in" type="time" {...set('checkIn')} />
@@ -102,15 +102,15 @@ export function MyAttendance() {
   )
 }
 
-function Corrections({ all, onChange }) {
+export function Corrections({ all, onChange, via = api.attendance.answerFix, team }) {
   const { user } = useAuth()
   const [tab, setTab] = useState('PENDING')
   const [run, busy] = useAction()
   const [ask, confirm] = useConfirm()
   const answer = async (c, yes) => {
-    const note = await ask({ title: yes ? `Approve this correction for ${c.userName}?` : `Decline this correction for ${c.userName}?`, body: yes ? `${dayMonth(c.date)} will be recorded as ${span(c)}. If that month’s payroll is already filled, use Fill again to count it.` : `${dayMonth(c.date)}, ${span(c)}. Their record stays as it is.`, note: yes ? 'Remark (optional)' : 'Reason', required: !yes, label: yes ? 'Approve correction' : 'Decline correction', danger: !yes })
+    const note = await ask({ title: yes ? `Approve this correction for ${c.userName}?` : `Decline this correction for ${c.userName}?`, body: yes ? `${dayMonth(c.date)} will be recorded as ${span(c)}. ${team ? 'If that month’s payroll is already being prepared, tell HR about the change.' : 'If that month’s payroll is already filled, use Fill again to count it.'}` : `${dayMonth(c.date)}, ${span(c)}. Their record stays as it is.`, note: yes ? 'Remark (optional)' : 'Reason', required: !yes, label: yes ? 'Approve correction' : 'Decline correction', danger: !yes })
     if (note === false) return
-    if (await run(c.id, () => api.attendance.answerFix(c.id, yes, note.trim() || (yes ? '' : 'No reason given')), yes ? 'Attendance updated.' : 'Correction declined.')) onChange()
+    if (await run(c.id, () => via(c.id, yes, note.trim() || (yes ? '' : 'No reason given')), yes ? 'Attendance updated.' : 'Correction declined.')) onChange()
   }
   return (
     <>

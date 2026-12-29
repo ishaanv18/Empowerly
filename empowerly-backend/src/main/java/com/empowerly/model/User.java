@@ -40,6 +40,9 @@ public class User {
 
     private Role role;
 
+    // Who can answer this person's leave and corrections, besides HR and admins. Null when nobody is set
+    private String managerId;
+
     private boolean verified = false;
 
     private boolean active = true;

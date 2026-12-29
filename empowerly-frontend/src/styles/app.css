@@ -96,6 +96,11 @@ table { width: 100%; border-collapse: collapse; }
 .app td:last-child .actions { justify-content: flex-end; flex-wrap: nowrap; }
 tr.click { cursor: pointer; } tr.click:hover td { background: var(--tint); }
 .who { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; }
+.who small { display: block; font-size: 14px; font-weight: 400; color: var(--soft); overflow-wrap: anywhere; }
+.crew { display: flex; flex-wrap: wrap; gap: 16px 36px; padding: 6px 0 14px; }
+.crew li { display: flex; align-items: center; gap: 12px; }
+.crew li > div { display: grid; }
+.crew li > div span { color: var(--soft); }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
 .figures { display: flex; flex-wrap: wrap; gap: 20px clamp(28px, 5vw, 64px); }
 .figures dt { font: 800 34px/1.15 var(--display); font-variant-numeric: tabular-nums; }
