@@ -28,5 +28,5 @@ Chat: press **Message someone** and search by name or email. Chat is one to one.
 Meetings: press **Schedule a meeting** and invite people, or paste a link or code and press **Join**. Calls have camera, microphone and screen sharing. You need an invitation or the link.
 Wall: post good news, like and comment.
 Feedback: write to HR and press **Send without my name**. You get a code, shown once; use it under **Check on a note** to read the reply. Without the code the note can't be found again.
-A sign-in lasts 24 hours. Sign out with the icon next to your name at the bottom of the menu. The moon or sun icon there switches between dark and light.
+After 3 wrong passwords that email is blocked on that connection for 15 minutes; resetting the password unblocks it. After 30 minutes without activity you are signed out, with a warning 2 minutes before; being in a video call counts as activity. A sign-in never lasts more than 24 hours. Sign out with the icon next to your name at the bottom of the menu. The moon or sun icon there switches between dark and light.
 AI allowance: 50 requests and 10,000 tokens a day each, shared by this assistant, skill plans and quote ideas.

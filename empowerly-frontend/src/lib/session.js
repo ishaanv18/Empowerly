@@ -11,6 +11,12 @@ export function readSession() {
 export const writeSession = (s) => localStorage.setItem(KEY, JSON.stringify(s))
 export const clearSession = () => localStorage.removeItem(KEY)
 
+// When the person last did something, shared by every open tab
+const ACTIVE = 'empowerly.active'
+export const IDLE_LIMIT = 30 * 60 * 1000
+export const touch = () => localStorage.setItem(ACTIVE, Date.now())
+export const idleFor = () => { const t = Number(localStorage.getItem(ACTIVE)); return t ? Date.now() - t : 0 }
+
 export function isExpired(token) {
   try {
     const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')

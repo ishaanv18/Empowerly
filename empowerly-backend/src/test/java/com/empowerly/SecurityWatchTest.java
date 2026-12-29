@@ -164,10 +164,9 @@ class SecurityWatchTest {
 
     @Test
     void tooManyTriesAreStoppedAndRecorded() throws Exception {
-        doThrow(new RuntimeException("Too many tries. Wait 15 minutes and try again."))
-                .when(attempts).count("login", "me@test.com|203.0.113.7", 10);
+        doThrow(new RuntimeException("Too many wrong passwords.")).when(attempts).password("me@test.com|203.0.113.7");
         signIn(me.getEmail(), RIGHT, 400);
-        assertEquals("Too many tries", tries.get(0).getFailureReason());
+        assertEquals("Blocked after 3 wrong passwords", tries.get(0).getFailureReason());
     }
 
     @Test

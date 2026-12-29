@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Idle } from './app/Idle'
 import { useAuth } from './lib/providers'
 import Catch from './ui/Catch'
 import SiteLayout, { ScrollReset } from './site/SiteLayout'
@@ -44,7 +45,7 @@ export default function App() {
           <Route path="signup" element={<SignUp />} />
           <Route path="forgot" element={<Forgot />} />
           <Route path="verify" element={<Verify />} />
-          <Route path="app/*" element={<Guard><Office /></Guard>} />
+          <Route path="app/*" element={<Guard><Office /><Idle /></Guard>} />
         </Routes>
       </Suspense>
     </Catch>

@@ -183,12 +183,11 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String email = request.getEmail();
         User user = userRepository.findByEmail(email).orElse(null);
-        // Counted per address too, so a stranger can't lock somebody else out
-        String who = email.trim().toLowerCase() + "|" + Caller.limitAddress();
+        String who = Caller.passwordKey(email);
         try {
-            attempts.count("login", who, 10);
+            attempts.password(who);
         } catch (RuntimeException e) {
-            failed(user, email, "Too many tries");
+            failed(user, email, "Blocked after " + Attempts.WRONG_PASSWORDS + " wrong passwords");
             throw e;
         }
         if (user == null) {
@@ -203,7 +202,7 @@ public class AuthService {
             failed(user, email, "Wrong password");
             throw new RuntimeException("Invalid email or password");
         }
-        attempts.forgive("login", who); // only wrong passwords use up tries
+        attempts.clearPasswords(who);
         if (!user.isActive()) {
             failed(user, email, "Account deactivated");
             throw new RuntimeException("Account is deactivated");

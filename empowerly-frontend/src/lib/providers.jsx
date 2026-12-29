@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { clearSession, readSession, writeSession } from './session'
+import { clearSession, IDLE_LIMIT, idleFor, readSession, touch, writeSession } from './session'
 
 const Auth = createContext(null)
 const Toasts = createContext(() => {})
@@ -10,7 +10,7 @@ export const useToast = () => useContext(Toasts)
 export const useTheme = () => useContext(Theme)
 
 export function Providers({ children }) {
-  const [user, setUser] = useState(readSession)
+  const [user, setUser] = useState(() => { if (idleFor() >= IDLE_LIMIT) clearSession(); return readSession() })
   const [toasts, setToasts] = useState([])
   const [theme, setTheme] = useState(() => localStorage.getItem('empowerly.theme') || 'day')
   const [waking, setWaking] = useState(false)
@@ -25,6 +25,7 @@ export function Providers({ children }) {
   const signIn = useCallback((res) => {
     const { token, id, name, email, role, department } = res
     const s = { token, id, name, email, role, department }
+    touch()
     writeSession(s)
     setUser(s)
   }, [])

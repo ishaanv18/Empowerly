@@ -45,6 +45,11 @@ public final class Caller {
         return edge != null ? edge : r.getRemoteAddr();
     }
 
+    /** Wrong passwords are counted per email and address, so a stranger can't lock somebody else out. */
+    public static String passwordKey(String email) {
+        return email.trim().toLowerCase() + "|" + limitAddress();
+    }
+
     public static String browser() {
         HttpServletRequest r = request();
         return r == null ? null : clean(r.getHeader("User-Agent"), 300);

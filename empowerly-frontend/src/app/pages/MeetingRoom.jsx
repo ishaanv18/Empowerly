@@ -4,6 +4,7 @@ import { Mic, MicOff, MonitorUp, PhoneOff, Video, VideoOff } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { useAuth, useToast } from '../../lib/providers'
+import { touch } from '../../lib/session'
 import { dateTime } from '../../lib/format'
 import { Avatar, Button, Load, useAction } from '../../ui'
 import { createCall } from '../call'
@@ -49,6 +50,9 @@ function InCall({ m, leave }) {
   const [screen, setScreen] = useState(null)
   const call = useRef(null)
   const live = useRef({ stream: null, screen: null })
+
+  // Being in a call counts as activity, so nobody is signed out in the middle of one
+  useEffect(() => { touch(); const t = setInterval(touch, 60000); return () => clearInterval(t) }, [])
 
   useEffect(() => {
     let gone = false

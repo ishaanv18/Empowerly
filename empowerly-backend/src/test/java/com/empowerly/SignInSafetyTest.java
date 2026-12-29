@@ -84,7 +84,11 @@ class SignInSafetyTest {
             }
             return null;
         }).when(attempts).count(any(), any(), anyInt());
-        doAnswer(i -> tries.merge(i.getArgument(0) + ":" + i.getArgument(1), -1, Integer::sum)).when(attempts).forgive(any(), any());
+        doAnswer(i -> {
+            if (tries.merge("login:" + i.getArgument(0), 1, Integer::sum) > Attempts.WRONG_PASSWORDS) throw new RuntimeException("Too many wrong passwords.");
+            return null;
+        }).when(attempts).password(any());
+        doAnswer(i -> tries.remove("login:" + i.getArgument(0))).when(attempts).clearPasswords(any());
     }
 
     private User person(String id, User.Role role) {
@@ -162,12 +166,16 @@ class SignInSafetyTest {
     // ---- password guessing ----
 
     @Test
-    void tenWrongPasswordsAreTheLimitAndRightOnesDoNotCount() throws Exception {
-        for (int i = 0; i < 12; i++) login(OLD);
-        for (int i = 0; i < 10; i++) {
+    void threeWrongPasswordsBlockEvenTheRightOne() throws Exception {
+        for (int i = 0; i < 2; i++) refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", "wrong")));
+        login(OLD); // a right one starts the count again
+        for (int i = 0; i < 3; i++) {
             assertEquals("Invalid email or password", refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", "wrong"))));
         }
-        assertTrue(refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", OLD))).startsWith("Too many tries"));
+        assertTrue(refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", OLD))).startsWith("Too many wrong passwords"));
+        // Proving the email is theirs unblocks it
+        ok(reset(emailedCode(), NEW));
+        login(NEW);
     }
 
     // ---- password reset ----
@@ -316,6 +324,19 @@ class SignInSafetyTest {
     @CsvSource({ "59,287082", "1111111109,081804", "1234567890,005924", "2000000000,279037" })
     void codesMatchThePublishedStandard(long time, String expected) {
         assertEquals(expected, Totp.at("12345678901234567890".getBytes(), Totp.step(Instant.ofEpochSecond(time))));
+    }
+
+    @Test
+    void theFourthPasswordIsRefusedForFifteenMinutes() {
+        MongoTemplate mongo = mock(MongoTemplate.class);
+        int[] n = { 0 };
+        when(mongo.findAndModify(any(), any(), any(), eq(Document.class), any())).thenAnswer(i -> new Document("count", ++n[0])
+                .append("expiresAt", Date.from(Instant.now().plusSeconds(890))));
+        Attempts real = new Attempts(mongo);
+        for (int i = 0; i < 3; i++) real.password("a|1");
+        assertTrue(assertThrows(RuntimeException.class, () -> real.password("a|1")).getMessage().contains("in 15 minutes"));
+        // Refused tries must not make the wait longer
+        verify(mongo, times(3)).updateFirst(any(), any(org.springframework.data.mongodb.core.query.Update.class), eq(Attempts.COLLECTION));
     }
 
     @Test

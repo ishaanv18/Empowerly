@@ -71,6 +71,7 @@ public class PasswordResetService {
         // Signs out every device, in case someone else was using the account. Sign-in tokens count in whole seconds.
         user.setSignedOutBefore(Instant.now().truncatedTo(ChronoUnit.SECONDS));
         users.save(user);
+        attempts.clearPasswords(Caller.passwordKey(to));
         audit.logAction(user.getId(), "UPDATE", "USER", user.getId(), "Password reset by email: " + to,
                 Map.of("email", to), null, null);
     }
