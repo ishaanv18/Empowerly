@@ -112,12 +112,20 @@
 .blind { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#34398a 0 18px, #2c3079 18px 21px); transition: transform .9s cubic-bezier(.6, 0, .2, 1) var(--wait); }
 .lit .blind { transform: translateY(-101%); }
 .room:focus-within .blind { transform: translateY(-101%); }
-.code-demo { width: min(420px, 100%); justify-self: center; background: var(--navy); color: #fff; border-radius: 14px; padding: 24px; display: grid; gap: 18px; }
-.code-demo > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.code-demo span { position: relative; overflow: hidden; height: 58px; }
-.code-demo b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 clamp(28px, 3vw, 42px) var(--display); font-variant-numeric: tabular-nums; }
-.countdown { display: block; height: 6px; background: var(--coral); transform-origin: left; animation: run-out 5s linear both; }
-@keyframes run-out { to { transform: scaleX(0); } }
+.month-demo { margin: 0; width: min(420px, 100%); justify-self: center; background: #262a68; color: #fff; border-bottom: 8px solid #10123a; padding: 22px; display: grid; gap: 18px; }
+.month-demo > div { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.month-demo i { font-style: normal; }
+.month-demo > div i { display: grid; place-items: center; aspect-ratio: 1.15; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; background: #34398a; color: #fff; transition: background-color .35s, color .35s; transition-delay: calc(.8s + var(--n) * .06s); }
+.lit .month-demo > div .in { background: var(--sun); color: var(--navy); }
+.lit .month-demo > div .half { background: linear-gradient(90deg, var(--sun) 50%, #fff6d0 50%); color: var(--navy); }
+.lit .month-demo > div .leave { background: #bde3ff; color: var(--navy); }
+.lit .month-demo > div .holiday { background: var(--coral); color: var(--navy); }
+.month-demo .off { opacity: .75; }
+.month-demo figcaption { display: grid; gap: 10px; font-size: 15px; }
+.month-demo figcaption ul { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.month-demo li { display: flex; align-items: center; gap: 8px; }
+.month-demo li i { width: 14px; height: 14px; }
+.month-demo li .in { background: var(--sun); } .month-demo li .half { background: linear-gradient(90deg, var(--sun) 50%, #fff6d0 50%); } .month-demo li .leave { background: #bde3ff; } .month-demo li .holiday { background: var(--coral); }
 .new-link { font-weight: 650; text-underline-offset: 4px; }
 @media (max-width: 860px) {
   .hero .actions { flex-wrap: nowrap; gap: 8px; }

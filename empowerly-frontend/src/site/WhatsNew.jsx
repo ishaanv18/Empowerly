@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react'
+import { useInView } from 'motion/react'
 
 const NEWS = [
+  { name: 'Payslips you can keep', text: 'Download any payslip as a PDF. An email tells you when a new one is ready, and leaves the amounts out.', to: '/features#payroll', link: 'About payslips' },
+  { name: 'Leave answers in your inbox', text: 'When HR approves or declines your request, you get an email with the dates and any remark.', to: '/features#leave', link: 'About leave' },
+  { name: 'A calendar that knows your weekends', text: 'HR sets the weekly days off, even just the 2nd and 4th Saturday, and adds holidays. The next ones show on everyone’s Leave page.', to: '/features#payroll', link: 'How payroll uses it' },
+  { name: 'Letters worth opening', text: 'Offer and appointment letters have a new design, duties that match the department and room for both people to sign.', to: '/features#documents', link: 'About letters' },
+  { name: 'A second lock on your account', text: 'Two-step sign-in asks for a code from a free app on your phone, so a stolen password isn’t enough.', to: '/app/account', link: 'Turn it on' },
   { name: 'Forgot your password?', text: 'Get a code by email and choose a new one. It works for 10 minutes, and every device is signed out.', to: '/forgot', link: 'Reset a password' },
-  { name: 'Emails with the lights on', text: 'Sign-up and reset codes now arrive in the same building as the rest of Empowerly, windows and all.', to: '/features#accounts', link: 'About accounts' },
-  { name: 'More help from AI', text: 'Everyone now has 10,000 tokens a day for the assistant, skill plans and quote ideas.', to: '/features#assistant', link: 'Meet the assistant' },
-  { name: 'Calls with a guest list', text: 'You need an invitation or the meeting link to get into a call, and you have to be signed in.', to: '/features#meetings', link: 'About meetings' },
 ]
-const roll = () => Array.from({ length: 6 }, () => Math.floor(Math.random() * 10))
 
 /** A window whose blind goes up, once, when it scrolls into view. */
 function Room({ i = 0, wide, children }) {
@@ -22,30 +23,23 @@ function Room({ i = 0, wide, children }) {
   )
 }
 
-/** An example of the changing code in an authenticator app. Real ones last 30 seconds. */
-function CodeDemo() {
-  const ref = useRef(null)
-  const seen = useInView(ref)
-  const still = useReducedMotion()
-  const [code, setCode] = useState([4, 0, 7, 1, 9, 3])
-  useEffect(() => {
-    if (!seen || still) return
-    const t = setInterval(() => setCode(roll()), 5000)
-    return () => clearInterval(t)
-  }, [seen, still])
+// An example month, January 2027: it starts on a Friday, and the 26th is Republic Day
+const SPECIAL = { 13: 'half', 20: 'leave', 21: 'leave', 26: 'holiday' }
+const MONTH = Array.from({ length: 31 }, (_, i) => ({ day: i + 1, kind: SPECIAL[i + 1] || ((i + 4) % 7 > 4 ? 'off' : 'in') }))
+const KEY = [['in', 'Present', 17], ['half', 'Half day', 1], ['leave', 'Paid leave', 2], ['holiday', 'Holiday', 1]]
+
+/** Windows light up day by day, the way payroll counts a month. */
+function MonthDemo() {
   return (
-    <div className="code-demo" ref={ref} aria-hidden="true">
-      <div>
-        {code.map((n, i) => (
-          <span key={i}>
-            <AnimatePresence initial={false}>
-              <motion.b key={`${code.join('')}${i}`} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '-100%' }} transition={{ delay: i * 0.06, duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}>{n}</motion.b>
-            </AnimatePresence>
-          </span>
-        ))}
+    <figure className="month-demo">
+      <div aria-hidden="true">
+        {MONTH.map(({ day, kind }) => <i key={day} className={kind} style={{ '--n': day, ...(day === 1 && { gridColumn: 5 }) }}>{day}</i>)}
       </div>
-      {!still && <i key={code.join('')} className="countdown" />}
-    </div>
+      <figcaption>
+        <strong>20 working days in this example</strong>
+        <ul>{KEY.map(([kind, label, n]) => <li key={kind}><i className={kind} aria-hidden="true" />{label}: {n}</li>)}</ul>
+      </figcaption>
+    </figure>
   )
 }
 
@@ -57,11 +51,11 @@ export default function WhatsNew() {
       <ul>
         <Room wide>
           <div>
-            <h3>A second lock on your account</h3>
-            <p>Two-step sign-in asks for a code from a free app on your phone, so a stolen password isn’t enough. Turn it on under Your account. Eight recovery codes cover a lost phone.</p>
-            <Link to="/app/account">Turn it on</Link>
+            <h3>Payroll that counts your real days</h3>
+            <p>Each payslip now starts from your check-ins and approved leave, checked against your company’s days off and holidays. If a working day has no record, HR is told, and pay isn’t cut for it automatically.</p>
+            <Link to="/features#payroll">See how payroll works</Link>
           </div>
-          <CodeDemo />
+          <MonthDemo />
         </Room>
         {NEWS.map((n, i) => (
           <Room key={n.name} i={i % 2}>

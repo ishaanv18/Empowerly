@@ -91,7 +91,7 @@ export default function Home() {
               <Link to="/signup" className="btn primary">Create account</Link>
               <Link to="/features" className="btn quiet">See every feature</Link>
             </div>
-            <Link to="/#new" className="new-link">New: two-step sign-in and password reset</Link>
+            <Link to="/#new" className="new-link">New: payroll from real attendance</Link>
           </section>
 
           <Chapter hour={9} title="People arrive" demo={<PunchDemo you={you} setYou={setYou} log={log} />}>
