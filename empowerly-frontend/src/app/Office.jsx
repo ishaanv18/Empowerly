@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Banknote, BookOpen, CalendarCheck, CalendarDays, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
+  Banknote, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
 } from 'lucide-react'
 import '../styles/app.css'
 import { useAuth, useTheme } from '../lib/providers'
@@ -29,6 +29,8 @@ import { ContactMessages, People } from './pages/People'
 import Documents from './pages/Documents'
 import Calendar from './pages/Calendar'
 import Team from './pages/Team'
+import TeamCalendar from './pages/TeamCalendar'
+import { BellButton, useBell } from './Bell'
 import { AuditLog, Security } from './pages/Security'
 
 const ALL = ['EMPLOYEE', 'HR', 'ADMIN']
@@ -45,6 +47,7 @@ const ROOMS = [
     ['account', 'Your account', KeyRound, Account, ALL],
   ]],
   ['Together', [
+    ['team-calendar', 'Team calendar', CalendarRange, TeamCalendar, ALL],
     ['chat', 'Chat', MessageCircle, Chat, ALL],
     ['meetings', 'Meetings', Video, Meetings, ALL],
     ['wall', 'Wall', Megaphone, Wall, ALL],
@@ -77,6 +80,7 @@ export default function Office() {
     window.addEventListener('empowerly:read', unread.reload)
     return () => window.removeEventListener('empowerly:read', unread.reload)
   }, [unread.reload])
+  const bell = useBell(user.id)
   const team = useApi(() => api.team.view(), [user.id, pathname === '/app'])
   const hasTeam = team.data?.members?.length > 0
   const groups = useMemo(() => ROOMS.map(([g, items]) => [g, items.filter((i) => i[4].includes(user.role))]).filter(([, i]) => i.length), [user.role])
@@ -90,9 +94,10 @@ export default function Office() {
       <div className="topbar">
         <button type="button" className="icon-btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         <span className="brand"><Logo /></span>
+        <BellButton bell={bell} />
       </div>
       <aside className={`side ${open ? 'open' : ''}`}>
-        <NavLink to="/" className="brand"><Logo /></NavLink>
+        <div className="side-top"><NavLink to="/" className="brand"><Logo /></NavLink><BellButton bell={bell} /></div>
         <nav aria-label="App">
           {groups.map(([g, items]) => (
             <div key={g}>
@@ -129,6 +134,7 @@ export default function Office() {
         </AnimatePresence>
       </main>
       <Catch quiet><Assistant /></Catch>
+      {bell.list}
     </div>
   )
 }

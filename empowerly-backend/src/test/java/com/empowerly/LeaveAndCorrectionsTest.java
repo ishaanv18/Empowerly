@@ -47,7 +47,7 @@ class LeaveAndCorrectionsTest {
     void company() {
         MockitoAnnotations.openMocks(this);
         ReflectionTestUtils.setField(leaveService, "calendar", new WorkCalendarService(weeks, holidays, audit));
-        service = new AttendanceCorrectionService(corrections, attendance, users, audit);
+        service = new AttendanceCorrectionService(corrections, attendance, users, audit, notices);
         person("asha", User.Role.EMPLOYEE);
         person("hr", User.Role.HR);
         when(balances.findByUserAndYear(any(), anyInt())).thenReturn(Optional.of(balance));

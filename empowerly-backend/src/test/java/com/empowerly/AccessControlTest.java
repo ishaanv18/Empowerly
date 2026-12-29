@@ -57,6 +57,7 @@ class AccessControlTest {
     @MockBean WorkCalendarService calendar;
     @MockBean AttendanceCorrectionService corrections;
     @MockBean TeamService team;
+    @MockBean BellService bell;
     @MockBean PerformanceReviewService reviews;
     @MockBean LeaveService leaves;
     @MockBean AttendanceService attendance;
@@ -123,7 +124,8 @@ class AccessControlTest {
 
     @ParameterizedTest
     @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves",
-            "/api/team", "/api/team/leaves", "/api/team/corrections" })
+            "/api/team", "/api/team/leaves", "/api/team/corrections",
+            "/api/team/calendar?year=2027&month=1", "/api/notifications" })
     void employeesKeepTheirOwnPages(String path) throws Exception {
         mvc.perform(as("EMPLOYEE", "GET", path)).andExpect(status().isOk());
     }

@@ -11,6 +11,7 @@ import org.mockito.MockitoAnnotations;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,7 +43,7 @@ class TeamTest {
         MockitoAnnotations.openMocks(this);
         ReflectionTestUtils.setField(leaveService, "userRepository", users);
         ReflectionTestUtils.setField(leaveService, "calendar", new WorkCalendarService(weeks, holidays, audit));
-        correctionService = new AttendanceCorrectionService(corrections, attendance, users, audit);
+        correctionService = new AttendanceCorrectionService(corrections, attendance, users, audit, notices);
         userService = mock(UserService.class, CALLS_REAL_METHODS);
         ReflectionTestUtils.setField(userService, "userRepository", users);
         ReflectionTestUtils.setField(userService, "auditLogService", audit);
@@ -125,6 +126,34 @@ class TeamTest {
         leaveService.approveLeave("leave", "dana", "");
         userService.setManager("ben", " ", "hr");
         assertNull(ben.getManagerId());
+    }
+
+    private Leave on(User who, Leave.LeaveStatus status) {
+        Leave l = leaveOf(who);
+        l.setStatus(status);
+        l.setReason("private");
+        return l;
+    }
+
+    @Test
+    void theCalendarShowsTeammatesButKeepsWaitingRequestsPrivate() {
+        User eve = person("eve", "asha");
+        User hr = person("hr", null);
+        hr.setRole(User.Role.HR);
+        List<Leave> all = List.of(on(carl, Leave.LeaveStatus.APPROVED), on(asha, Leave.LeaveStatus.APPROVED),
+                on(ben, Leave.LeaveStatus.PENDING), on(eve, Leave.LeaveStatus.APPROVED), on(dana, Leave.LeaveStatus.APPROVED));
+        YearMonth month = YearMonth.of(2027, 1);
+        when(leaves.findByStatusInAndStartDateLessThanEqualAndEndDateGreaterThanEqual(any(),
+                org.mockito.ArgumentMatchers.eq(LocalDate.parse("2027-01-31")),
+                org.mockito.ArgumentMatchers.eq(LocalDate.parse("2027-01-01")))).thenReturn(all);
+        TeamService team = new TeamService(users, leaves, corrections);
+        java.util.function.Function<String, List<String>> seenBy = id -> team.away(id, month).stream()
+                .map(a -> a.name() + (a.waiting() ? "?" : "")).toList();
+        assertEquals(List.of("asha", "eve"), seenBy.apply("eve")); // not that ben asked
+        assertEquals(List.of("asha", "ben?", "eve"), seenBy.apply("ben"));
+        assertEquals(List.of("asha", "ben?", "carl", "eve"), seenBy.apply("asha"));
+        assertEquals(List.of("dana"), seenBy.apply("dana"));
+        assertEquals(List.of("asha", "ben?", "carl", "dana", "eve"), seenBy.apply("hr"));
     }
 
     @Test

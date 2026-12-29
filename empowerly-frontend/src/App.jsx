@@ -16,8 +16,8 @@ const Office = lazy(() => import('./app/Office'))
 
 function Guard({ children }) {
   const { user } = useAuth()
-  const { pathname } = useLocation()
-  return user ? children : <Navigate to="/signin" replace state={{ from: pathname }} />
+  const { pathname, search } = useLocation()
+  return user ? children : <Navigate to="/signin" replace state={{ from: pathname + search }} />
 }
 const NotFound = () => (
   <div className="page-dusk lost">

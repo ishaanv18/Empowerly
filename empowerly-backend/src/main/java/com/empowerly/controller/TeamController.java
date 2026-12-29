@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,11 @@ public class TeamController {
     @GetMapping
     public TeamService.Team view(Authentication who) {
         return team.view(who.getName());
+    }
+
+    @GetMapping("/calendar")
+    public List<TeamService.Away> calendar(@RequestParam int year, @RequestParam int month, Authentication who) {
+        return team.away(who.getName(), YearMonth.of(year, month));
     }
 
     @GetMapping("/leaves")

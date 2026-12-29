@@ -28,6 +28,7 @@ public class AttendanceCorrectionService {
     private final AttendanceRepository attendance;
     private final UserRepository users;
     private final AuditLogService audit;
+    private final NoticeService notices;
 
     public record Request(LocalDate date, LocalTime checkIn, LocalTime checkOut, String reason) {
     }
@@ -65,6 +66,7 @@ public class AttendanceCorrectionService {
         c.setCreatedAt(LocalDateTime.now());
         c = corrections.save(c);
         log(userId, "CORRECTION_REQUEST", c, "Attendance correction asked for", "nothing changed yet");
+        notices.correctionAsked(c, user);
         return c;
     }
 
@@ -104,6 +106,7 @@ public class AttendanceCorrectionService {
         c = corrections.save(c);
         log(staffId, yes ? "CORRECTION_APPROVE" : "CORRECTION_REJECT", c,
                 "Attendance correction " + (yes ? "approved" : "declined") + " for " + c.getUserName(), before);
+        notices.correctionAnswered(c);
         return c;
     }
 

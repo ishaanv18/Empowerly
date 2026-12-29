@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { date, dayMonth, isoDay, plural, weekday, words, workingDays } from '../../lib/format'
@@ -91,6 +92,7 @@ export function LeaveAnswers({ all, via }) {
                     <strong>{l.userName || 'Deleted account'}</strong>
                     <span>{words(l.leaveType)}{l.isUnpaid && ', unpaid'}. {date(l.startDate)} to {date(l.endDate)}, {plural(l.numberOfDays, 'day')}</span>
                     <p>{l.reason}</p>
+                    {tab === 'PENDING' && <Link to={`/app/team-calendar?month=${l.startDate.slice(0, 7)}`}>See who else is away</Link>}
                     {l.hrRemarks?.trim() && <p>{l.approvedBy}: {l.hrRemarks}</p>}
                   </div>
                   {tab === 'PENDING' && <div className="actions"><Button small kind="quiet" disabled={busy === l.id} onClick={() => answer(l, false)}>Decline</Button><Button small busy={busy === l.id} onClick={() => answer(l, true)}>Approve</Button></div>}

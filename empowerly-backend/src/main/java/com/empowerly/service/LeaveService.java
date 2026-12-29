@@ -112,6 +112,7 @@ public class LeaveService {
                 null,
                 null);
 
+        notices.leaveAsked(saved);
         return saved;
     }
 

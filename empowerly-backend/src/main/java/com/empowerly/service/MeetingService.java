@@ -27,6 +27,7 @@ public class MeetingService {
     private final MeetingParticipantRepository participantRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final NoticeService notices;
 
     public MeetingResponse createMeeting(CreateMeetingRequest request, String hostId) {
         // Create meeting
@@ -73,6 +74,7 @@ public class MeetingService {
                 null,
                 null);
 
+        notices.meetingPlanned(meeting);
         return convertToResponse(meeting);
     }
 
