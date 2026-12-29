@@ -14,6 +14,7 @@ export default function Today() {
   const balance = useApi(() => api.leave.balance())
   const meetings = useApi(() => api.meetings.upcoming())
   const wall = useApi(() => api.wall.all())
+  const team = useApi(() => api.team.view())
   const [run, busy] = useAction()
   const rec = today.data
   const working = rec?.status === 'CHECKED_IN'
@@ -31,6 +32,7 @@ export default function Today() {
         <div>
           <p>{weekday(now)}</p>
           <h1>Good {h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening'}, {user.name.split(' ')[0]}</h1>
+          {team.data?.manager && <p className="boss">You report to {team.data.manager}</p>}
         </div>
         <div className="punch-now">
           {today.error && !rec ? <p>{today.error.message}</p> : (

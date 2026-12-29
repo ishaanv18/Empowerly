@@ -11,6 +11,7 @@ const blank = { leaveType: 'CASUAL_LEAVE', startDate: '', endDate: '', reason: '
 export function MyLeave() {
   const balance = useApi(() => api.leave.balance())
   const mine = useApi(() => api.leave.mine())
+  const team = useApi(() => api.team.view())
   const cal = useApi(() => api.calendar.view())
   const holidays = (cal.data?.holidays || []).filter((h) => h.date >= isoDay()).slice(0, 5)
   const [open, setOpen] = useState(false)
@@ -33,7 +34,7 @@ export function MyLeave() {
   }
   return (
     <>
-      <PageHead title="Leave"><Button onClick={() => setOpen(true)}>Apply for leave</Button></PageHead>
+      <PageHead title="Leave" note={team.data && (team.data.manager ? `You report to ${team.data.manager}, who can answer your requests. HR and admins can too.` : 'You have no manager set, so HR or an admin answers your requests.')}><Button onClick={() => setOpen(true)}>Apply for leave</Button></PageHead>
       <Panel title="Left this year"><Load of={balance}>{(b) => <LeaveSquares b={b} />}</Load></Panel>
       {holidays.length > 0 && <Panel title="Next holidays"><Table head={['Day', 'Holiday']} rows={holidays.map((h) => ({ key: h.date, cells: [weekday(h.date), <strong>{h.name}</strong>] }))} /></Panel>}
       <Panel title="Your requests">

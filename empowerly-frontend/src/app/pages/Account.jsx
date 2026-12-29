@@ -54,6 +54,7 @@ export default function Account() {
   const { user } = useAuth()
   const toast = useToast()
   const mfa = useApi(() => api.account.mfa())
+  const team = useApi(() => api.team.view())
   const [run, busy] = useAction()
   const [step, setStep] = useState(null)
   const [password, setPassword] = useState('')
@@ -81,7 +82,7 @@ export default function Account() {
 
   return (
     <>
-      <PageHead title="Your account" note={`${user.email}. ${words(user.role)}, ${words(user.department)}.`} />
+      <PageHead title="Your account" note={`${user.email}. ${words(user.role)}, ${words(user.department)}.${team.data ? (team.data.manager ? ` You report to ${team.data.manager}.` : ' No manager set.') : ''}`} />
       <Panel title="Two-step sign-in" action={mfa.data && <Status value={mfa.data.enabled ? 'ACTIVE' : 'OFF'} label={mfa.data.enabled ? 'On' : 'Off'} />}>
         <Load of={mfa}>
           {(m) => m.enabled ? (

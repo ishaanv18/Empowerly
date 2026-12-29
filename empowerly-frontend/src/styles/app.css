@@ -37,6 +37,7 @@
 .hello.late-hour { background: #3f3697; color: #fff; --act: var(--sun); --on-act: var(--navy); }
 .hello h1 { font-size: clamp(32px, 4.400vw, 58px); font-weight: 800; }
 .hello p { font-weight: 600; margin-bottom: 6px; }
+.hello .boss { margin: 10px 0 0; }
 .punch-now { display: flex; align-items: center; gap: 20px; }
 .punch-now > div { display: grid; text-align: right; }
 .punch-now strong { font: 800 34px/1.1 var(--display); font-variant-numeric: tabular-nums; }
