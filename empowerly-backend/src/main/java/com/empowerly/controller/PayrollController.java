@@ -114,6 +114,13 @@ public class PayrollController {
         return ResponseEntity.ok(payslips);
     }
 
+    @GetMapping("/payslips/{id}/pdf")
+    public ResponseEntity<byte[]> getPayslipPdf(@PathVariable String id, Authentication authentication) {
+        return payrollService.getPayslipPdf(id, authentication.getName())
+                .map(pdf -> ResponseEntity.ok().contentType(org.springframework.http.MediaType.APPLICATION_PDF).body(pdf))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @GetMapping("/payslips/{month}/{year}")
     public ResponseEntity<PayslipResponse> getPayslip(
             @PathVariable int month,

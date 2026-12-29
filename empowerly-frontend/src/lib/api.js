@@ -138,6 +138,7 @@ export const api = {
     reject: (id, rejectionReason) => post(`/payroll/${id}/reject`, { rejectionReason }),
     remove: (id) => del(`/payroll/${id}`),
     payslips: () => get('/payroll/payslips/my'),
+    payslipPdf: (id) => request('GET', `/payroll/payslips/${id}/pdf`, { blob: true }),
     structures: () => get('/payroll/salary-structures'),
     saveStructure: (b) => post('/payroll/salary-structure', b),
   },

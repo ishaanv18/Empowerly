@@ -5,11 +5,20 @@ import com.empowerly.dto.UpdatePayrollEntryRequest;
 import com.empowerly.model.*;
 import com.empowerly.repository.*;
 import com.empowerly.service.AuditLogService;
+import com.empowerly.service.LetterTemplates;
+import com.empowerly.service.NoticeService;
 import com.empowerly.service.PayrollService;
 import com.empowerly.service.WorkCalendarService;
+import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfReader;
+import com.itextpdf.kernel.pdf.canvas.parser.PdfTextExtractor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -35,8 +44,10 @@ class PayrollTest {
     private final HolidayRepository holidays = mock(HolidayRepository.class);
     private final AuditLogService audit = mock(AuditLogService.class);
     private final WorkCalendarService calendar = new WorkCalendarService(weeks, holidays, audit);
-    private final PayrollService service = new PayrollService(payrolls, entries, salaries, mock(PayslipRepository.class),
-            users, audit, attendance, leaves, calendar);
+    private final PayslipRepository payslips = mock(PayslipRepository.class);
+    private final NoticeService notices = mock(NoticeService.class);
+    private final PayrollService service = new PayrollService(payrolls, entries, salaries, payslips, users, audit,
+            attendance, leaves, calendar, notices, new LetterTemplates("Ishaan"));
 
     private final Map<String, PayrollEntry> saved = new LinkedHashMap<>();
     private final List<Attendance> days = new ArrayList<>();
@@ -179,6 +190,60 @@ class PayrollTest {
 
         run.setStatus(PayrollStatus.APPROVED);
         assertThrows(RuntimeException.class, () -> service.updatePayrollEntry(id, edit));
+    }
+
+    @Test
+    void approvingTellsPeopleAndGivesThemTheirOwnPdf() throws IOException {
+        User asha = users.findAll().get(0);
+        asha.setEmail("asha@example.com");
+        asha.setDepartment(User.Department.BACKEND);
+        when(users.findAllById(List.of("asha"))).thenReturn(List.of(asha));
+        when(users.findById("asha")).thenReturn(Optional.of(asha));
+        List<Payslip> made = new ArrayList<>();
+        when(payslips.save(any())).thenAnswer(i -> {
+            Payslip p = i.getArgument(0);
+            p.setId("6770a1b2c3d4e5f6a7b8c9d0");
+            made.add(p);
+            return p;
+        });
+        worked(NOV.atDay(4), "HALF_DAY", 0);
+        worked(NOV.atDay(5), "PRESENT", 90);
+        leave(16, 17, true);
+        fill();
+        verifyNoInteractions(notices);
+        run.setStatus(PayrollStatus.PENDING_APPROVAL);
+        service.approvePayroll("nov", "boss", new com.empowerly.dto.ApprovePayrollRequest());
+        verify(notices).payslipsReady(List.of(asha), 11, 2026);
+
+        when(payslips.findById("p")).thenReturn(Optional.of(made.get(0)));
+        assertTrue(service.getPayslipPdf("p", "someone-else").isEmpty());
+        assertTrue(service.getPayslipPdf("gone", "asha").isEmpty());
+        byte[] pdf = service.getPayslipPdf("p", "asha").orElseThrow();
+        Files.createDirectories(Path.of("target/letters"));
+        Files.write(Path.of("target/letters/payslip.pdf"), pdf);
+        String page;
+        try (PdfDocument doc = new PdfDocument(new PdfReader(new ByteArrayInputStream(pdf)))) {
+            assertEquals(1, doc.getNumberOfPages());
+            page = PdfTextExtractor.getTextFromPage(doc.getPage(1)).replaceAll("\\s+", " ");
+        }
+        for (String part : List.of("November 2026", "₹27,500.00", "Rupees Twenty Seven Thousand Five Hundred only",
+                "House rent", "₹9,000.00", "Unpaid leave", "₹2,000.00", "₹500.00", "PAY/2026-11/B8C9D0", "Backend")) {
+            assertTrue(page.contains(part), part + " in " + page);
+        }
+        assertFalse(page.contains("{{"));
+    }
+
+    @Test
+    void oddAmountsAreStillReadable() {
+        run.setStatus(PayrollStatus.APPROVED);
+        Payslip p = new Payslip();
+        p.setId("x");
+        p.setEmployeeId("asha");
+        p.setMonth(2);
+        p.setYear(2026);
+        p.setNetSalary(-1250.505);
+        when(payslips.findById("p")).thenReturn(Optional.of(p));
+        assertTrue(service.getPayslipPdf("p", "asha").orElseThrow().length > 1000);
     }
 
     @Test

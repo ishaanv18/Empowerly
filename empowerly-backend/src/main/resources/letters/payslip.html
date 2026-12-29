@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Payslip for {{month}}, {{name}}</title><style>{{style}}</style></head>
+<body>
+<img class="band" src="{{band}}" alt="Empowerly. Monthly payslip">
+<div class="page">
+<table class="meta"><tr>
+<td><span class="small">For</span><br><strong>{{name}}</strong><br>{{email}}<br>{{department}}</td>
+<td><span class="small">Month</span><br><strong>{{month}}</strong></td>
+<td><span class="small">Reference</span><br><strong>{{reference}}</strong><br><span class="small">Issued {{date}}</span></td>
+</tr></table>
+
+<div class="pay"><div class="small">Take home</div><div class="amount">₹{{net}}</div><div>{{netWords}}</div></div>
+
+<table class="two"><tr>
+<td><h2>Earned</h2><table class="facts sums">{{earned}}<tr class="sum"><td>Gross pay</td><td class="n">₹{{gross}}</td></tr></table></td>
+<td class="gap"></td>
+<td><h2>Taken off</h2><table class="facts sums">{{taken}}<tr class="sum"><td>Total taken off</td><td class="n">₹{{takenTotal}}</td></tr></table></td>
+</tr></table>
+
+<h2>Your days</h2>
+<table class="facts sums">{{days}}</table>
+
+<div class="end">This payslip was made by Empowerly from the approved payroll and needs no signature. If something looks wrong, ask HR.</div>
+</div></body></html>

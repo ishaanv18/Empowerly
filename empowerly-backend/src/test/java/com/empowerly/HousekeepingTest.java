@@ -93,7 +93,7 @@ class HousekeepingTest {
         ContactService service = new ContactService();
         ReflectionTestUtils.setField(service, "contactMessageRepository", messages);
         ReflectionTestUtils.setField(service, "emailService", email);
-        ReflectionTestUtils.setField(service, "templates", new EmailTemplates("https://site.example/email", 5));
+        ReflectionTestUtils.setField(service, "templates", new EmailTemplates("https://site.example/email", "https://site.example", 5));
         ReflectionTestUtils.setField(service, "adminEmail", "admin@example.com");
         ContactMessage message = new ContactMessage();
         message.setSubject("Hi");

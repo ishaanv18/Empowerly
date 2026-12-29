@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { ArrowLeft, Printer } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { useAuth } from '../../lib/providers'
-import { date, isoDay, money, monthName, plural, words } from '../../lib/format'
+import { date, isoDay, money, monthName, plural, saveBlob, words } from '../../lib/format'
 import { Area, Avatar, Button, Empty, Field, Load, Modal, PageHead, Panel, Select, Status, Table, useAction, useConfirm } from '../../ui'
 
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0)
@@ -35,19 +35,19 @@ function Slip({ p }) {
 export function MyPayslips() {
   const slips = useApi(() => api.payroll.payslips())
   const [id, setId] = useState(null)
+  const [run, busy] = useAction()
+  const now = slips.data?.find((p) => p.id === id) || slips.data?.[0]
+  const download = () => run('pdf', async () => saveBlob(`Payslip ${monthName(now.month, now.year)}.pdf`, await api.payroll.payslipPdf(now.id)))
   return (
     <>
-      <PageHead title="Payslips">{slips.data?.length > 0 && <Button kind="quiet" onClick={() => window.print()}><Printer size={18} />Print or save as PDF</Button>}</PageHead>
+      <PageHead title="Payslips">{now && <Button busy={busy === 'pdf'} onClick={download}><Download size={18} />Download PDF</Button>}</PageHead>
       <Load of={slips} empty={<Empty title="No payslips yet">They appear once an admin approves a month’s payroll.</Empty>}>
-        {(ps) => {
-          const now = ps.find((p) => p.id === id) || ps[0]
-          return (
+        {(ps) => (
             <div className="slips">
               <ul className="month-list">{ps.map((p) => <li key={p.id}><button type="button" aria-pressed={p.id === now.id} onClick={() => setId(p.id)}><strong>{monthName(p.month, p.year)}</strong><span>{money(p.netSalary)}</span></button></li>)}</ul>
               <Slip p={now} />
             </div>
-          )
-        }}
+        )}
       </Load>
     </>
   )

@@ -2,6 +2,7 @@ package com.empowerly.service;
 
 import com.empowerly.model.AppointmentLetter;
 import com.empowerly.model.OfferLetter;
+import com.empowerly.model.Payslip;
 import com.empowerly.model.User;
 import com.itextpdf.html2pdf.ConverterProperties;
 import com.itextpdf.html2pdf.HtmlConverter;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -67,11 +69,20 @@ public class LetterTemplates {
             "Work with colleagues across teams", "Follow company policies and good practice",
             "Protect the company’s information", "Help improve how the team works");
 
+    /** Names for the lines of a payslip, in the order they are shown. */
+    private static final List<Map.Entry<String, String>> LINES = List.of(Map.entry("HRA", "House rent"),
+            Map.entry("DA", "Dearness"), Map.entry("Travel", "Travel"), Map.entry("Medical", "Medical"),
+            Map.entry("Other", "Other"), Map.entry("Tax", "Tax"), Map.entry("PF", "Provident fund"),
+            Map.entry("UnpaidLeave", "Unpaid leave"), Map.entry("HalfDays", "Half days"),
+            Map.entry("Penalties", "Penalties"));
+
     private final String offerPage = read("letters/offer.html");
     private final String appointmentPage = read("letters/appointment.html");
+    private final String payslipPage = read("letters/payslip.html");
     private final String style = read("letters/style.css");
     private final String offerBand = picture("letters/offer.png");
     private final String appointmentBand = picture("letters/appointment.png");
+    private final String payslipBand = picture("letters/payslip.png");
     private final String signature = picture("static/images/signature.png");
     private final String signatureOwner;
 
@@ -97,6 +108,68 @@ public class LetterTemplates {
         slots.put("location", text(l.getWorkLocation()));
         slots.put("manager", text(l.getReportingTo()));
         return pdf(appointmentPage, slots);
+    }
+
+    public byte[] payslip(Payslip p, User person) {
+        String month = EmailTemplates.monthName(p.getMonth()) + " " + p.getYear();
+        double taken = p.getDeductions() == null ? 0 : p.getDeductions().values().stream().mapToDouble(v -> v).sum();
+        LocalDateTime made = p.getGeneratedAt() == null ? LocalDate.of(p.getYear(), p.getMonth(), 1).atStartOfDay()
+                : p.getGeneratedAt();
+        Map<String, String> slots = new HashMap<>();
+        slots.put("band", payslipBand);
+        slots.put("tint", "#fff3c4");
+        slots.put("reference", String.format("PAY/%d-%02d/%s", p.getYear(), p.getMonth(), reference(p.getId())));
+        slots.put("date", DAY.format(made));
+        slots.put("month", month);
+        slots.put("name", text(p.getEmployeeName()));
+        slots.put("email", person == null ? "" : text(person.getEmail()));
+        slots.put("department", person == null || person.getDepartment() == null ? "" : department(person.getDepartment()));
+        slots.put("net", money(p.getNetSalary()));
+        slots.put("netWords", moneyInWords(p.getNetSalary()));
+        slots.put("earned", line("Basic", "₹" + money(p.getBasicSalary())) + lines(p.getAllowances()));
+        slots.put("gross", money(p.getGrossSalary()));
+        slots.put("taken", lines(p.getDeductions()));
+        slots.put("takenTotal", money(taken));
+        slots.put("days", line("Working days in the month", p.getWorkingDays()) + line("Present", p.getPresentDays())
+                + line("Half days", p.getHalfDays()) + line("Paid leave", p.getPaidLeaves())
+                + line("Unpaid leave", p.getUnpaidLeaves())
+                + (p.getOvertimeHours() > 0 ? line("Overtime hours, not paid extra", p.getOvertimeHours()) : ""));
+        return pdf(payslipPage, slots);
+    }
+
+    private static String department(User.Department d) {
+        return switch (d.name()) {
+            case "HR" -> "HR";
+            case "DEVOPS" -> "DevOps";
+            default -> d.name().charAt(0) + d.name().substring(1).toLowerCase(Locale.ROOT).replace('_', ' ');
+        };
+    }
+
+    private static String lines(Map<String, Double> amounts) {
+        if (amounts == null) {
+            return "";
+        }
+        List<String> order = new ArrayList<>(LINES.stream().map(Map.Entry::getKey).toList());
+        amounts.keySet().stream().filter(k -> !order.contains(k)).sorted().forEach(order::add);
+        Map<String, String> names = LINES.stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        return order.stream().filter(k -> amounts.get(k) != null && amounts.get(k) != 0)
+                .map(k -> line(names.getOrDefault(k, text(k)), "₹" + money(amounts.get(k)))).collect(Collectors.joining());
+    }
+
+    private static String line(String label, Object value) {
+        return "<tr><td>" + label + "</td><td class=\"n\">" + value + "</td></tr>";
+    }
+
+    /** With paise: 64,793.33. */
+    static String money(double amount) {
+        long paise = Math.round(Math.abs(amount) * 100);
+        return (amount < 0 && paise > 0 ? "-" : "") + rupees(paise / 100) + String.format(".%02d", paise % 100);
+    }
+
+    static String moneyInWords(double amount) {
+        long paise = Math.round(Math.abs(amount) * 100);
+        return (amount < 0 && paise > 0 ? "Minus rupees " : "Rupees ") + inWords(paise / 100)
+                + (paise % 100 == 0 ? "" : " and " + inWords(paise % 100) + " Paise") + " only";
     }
 
     private Map<String, String> shared(String prefix, String id, LocalDateTime made, String name, String email,

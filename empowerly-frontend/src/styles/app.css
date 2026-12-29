@@ -230,9 +230,6 @@ input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--act); }
   .app thead { display: none; } .app tr { display: block; padding: 12px 0; border-bottom: 1.5px solid var(--line); } .app td, .app td:last-child { display: flex; justify-content: space-between; align-items: center; gap: 16px; border: 0; padding: 4px 0; text-align: right; } .app td::before { content: attr(data-l); color: var(--soft); font-size: 14.5px; text-align: left; } .app td:empty { display: none; }
   .tiles.n2, .tiles.n3 { grid-template-columns: 1fr; } .call-room footer button { min-width: 72px; } .call { width: 52px; height: 52px; padding: 0 17px; font-size: 0; }
 }
-@media print {
-  body * { visibility: hidden; } .slip, .slip * { visibility: visible; } .slip { position: absolute; inset: 0 0 auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; } .app { --ink: #14163a; --tint: #f3f1ea; --line: #dcdae3; }
-}
 .app td select { width: auto; min-width: 136px; }
 
 /* Two-step sign-in */

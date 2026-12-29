@@ -28,3 +28,7 @@ li { margin-bottom: 1mm; padding-left: 1mm; }
 .space img { height: 16mm; }
 .line { border-top: 0.4mm solid #14163a; padding-top: 2mm; }
 .end { margin-top: 5mm; font-size: 8.5pt; color: #575a7d; }
+.two { table-layout: fixed; }
+.two .gap { width: 12mm; }
+.sums .n { text-align: right; }
+.sums .sum td { font-weight: bold; border-bottom: 0.8mm solid #14163a; }

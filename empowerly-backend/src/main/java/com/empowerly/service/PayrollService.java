@@ -26,6 +26,8 @@ public class PayrollService {
     private final AttendanceRepository attendanceRepository;
     private final LeaveRepository leaveRepository;
     private final WorkCalendarService calendar;
+    private final NoticeService notices;
+    private final LetterTemplates letters;
 
     // ==================== HR METHODS ====================
 
@@ -262,6 +264,9 @@ public class PayrollService {
             payrollEntryRepository.save(entry);
         });
 
+        notices.payslipsReady(userRepository.findAllById(entries.stream().map(PayrollEntry::getEmployeeId).toList()),
+                payroll.getMonth(), payroll.getYear());
+
         return convertToPayrollResponse(payroll);
     }
 
@@ -329,6 +334,13 @@ public class PayrollService {
         Payslip payslip = payslipRepository.findByEmployeeIdAndMonthAndYear(employeeId, month, year)
                 .orElseThrow(() -> new RuntimeException("Payslip not found"));
         return convertToPayslipResponse(payslip);
+    }
+
+    /** Empty when there is no such payslip or it belongs to someone else. */
+    public Optional<byte[]> getPayslipPdf(String payslipId, String employeeId) {
+        return payslipRepository.findById(payslipId)
+                .filter(p -> employeeId.equals(p.getEmployeeId()))
+                .map(p -> letters.payslip(p, userRepository.findById(employeeId).orElse(null)));
     }
 
     public void saveSalaryStructure(SalaryStructure salaryStructure) {

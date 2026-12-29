@@ -42,6 +42,9 @@ public class LeaveService {
     @Autowired
     private AuditLogService auditLogService;
 
+    @Autowired
+    private NoticeService notices;
+
     @Transactional
     public Leave applyLeave(String userId, LeaveRequest request) {
         User user = userRepository.findById(userId)
@@ -171,6 +174,7 @@ public class LeaveService {
                 null,
                 null);
 
+        notices.leaveAnswered(saved);
         return saved;
     }
 
@@ -213,6 +217,7 @@ public class LeaveService {
                 null,
                 null);
 
+        notices.leaveAnswered(saved);
         return saved;
     }
 

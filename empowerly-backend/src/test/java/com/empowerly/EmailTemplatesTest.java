@@ -1,12 +1,15 @@
 package com.empowerly;
 
 import com.empowerly.model.ContactMessage;
+import com.empowerly.model.Leave;
+import com.empowerly.model.User;
 import com.empowerly.service.EmailTemplates;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** The emails carry the right details, and nothing a person typed can change their layout. */
 class EmailTemplatesTest {
 
-    private final EmailTemplates templates = new EmailTemplates("https://site.example/email", 5);
+    private final EmailTemplates templates = new EmailTemplates("https://site.example/email", "https://site.example", 5);
 
     private static void save(String file, String page) throws IOException {
         Files.createDirectories(Path.of("target/emails"));
@@ -59,6 +62,53 @@ class EmailTemplatesTest {
         assertFalse(page.contains("<a href='https://evil"));
         assertTrue(page.contains("mailto:mei%40example.com?subject=Re%3A%20Costs%20%26%20%3Cscript%3E"));
         assertTrue(page.contains("28 December 2026, 9:40 PM"));
+    }
+
+    @Test
+    void payslipEmail() throws IOException {
+        String page = templates.payslip("Asha Rao", 12, 2026);
+        save("payslip.html", page);
+        assertTrue(page.contains("Asha, your payslip is ready"));
+        assertTrue(page.contains("December 2026"));
+        assertTrue(page.contains("href=\"https://site.example/app/payslips\""));
+        assertEquals("DEC", page.replaceAll("(?s).*?class=\"pane\"[^>]*>(\\w)<|(?s).+", "$1"));
+        assertFalse(page.contains("{{") || page.contains("₹"));
+    }
+
+    private static Leave leave(Leave.LeaveStatus status, String remark) {
+        User asha = new User();
+        asha.setName("Asha Rao");
+        User hr = new User();
+        hr.setName("Kabir <i>Mehta</i>");
+        Leave l = new Leave();
+        l.setEmployee(asha);
+        l.setApprovedBy(hr);
+        l.setStatus(status);
+        l.setStartDate(LocalDate.of(2027, 1, 11));
+        l.setEndDate(LocalDate.of(2027, 1, 13));
+        l.calculateDuration();
+        l.setHrRemarks(remark);
+        return l;
+    }
+
+    @Test
+    void leaveEmails() throws IOException {
+        String yes = templates.leave(leave(Leave.LeaveStatus.APPROVED, "  "));
+        save("leave-yes.html", yes);
+        assertTrue(yes.contains("Asha, your leave is approved"));
+        assertTrue(yes.contains("11 January 2027 to 13 January 2027"));
+        assertTrue(yes.contains("3 days"));
+        assertTrue(yes.contains("href=\"https://site.example/app/leave\""));
+        assertFalse(yes.contains("{{") || yes.contains("<i>Mehta"));
+
+        Leave refused = leave(Leave.LeaveStatus.REJECTED, "Release week.\nTry the <a href='x'>18th</a>? {{art}}");
+        refused.setIsUnpaid(true);
+        String no = templates.leave(refused);
+        save("leave-no.html", no);
+        assertTrue(no.contains("Asha, your leave was declined"));
+        assertTrue(no.contains("Casual leave, unpaid"));
+        assertTrue(no.contains("Release week.<br>Try the &lt;a href"));
+        assertTrue(no.contains("{{art}}"));
     }
 
     @Test
