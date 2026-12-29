@@ -3,7 +3,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
 import { useAuth } from '../../lib/providers'
-import { date, dateTime, isoDay, money, monthName, plural, words } from '../../lib/format'
+import { date, isoDay, money, monthName, plural, words } from '../../lib/format'
 import { Area, Avatar, Button, Empty, Field, Load, Modal, PageHead, Panel, Select, Status, Table, useAction, useConfirm } from '../../ui'
 
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0)
@@ -24,7 +24,9 @@ function Slip({ p }) {
         <div><dt>Gross</dt><dd>{money(p.grossSalary)}</dd></div>
         <div><dt>Deductions</dt><dd>{money(sum(p.deductions))}</dd></div>
         <div><dt>Days present</dt><dd>{p.presentDays} of {p.workingDays}</dd></div>
+        {p.halfDays > 0 && <div><dt>Half days</dt><dd>{p.halfDays}</dd></div>}
         <div><dt>Leave, paid and unpaid</dt><dd>{p.paidLeaves} and {p.unpaidLeaves}</dd></div>
+        {p.overtimeHours > 0 && <div><dt>Overtime hours, not paid extra</dt><dd>{p.overtimeHours}</dd></div>}
       </dl>
     </article>
   )
@@ -89,6 +91,9 @@ export function PayrollRuns() {
   )
 }
 
+const Whole = ({ children }) => <span style={{ whiteSpace: 'nowrap' }}>{children}</span>
+const away = (e) => [[e.halfDays, 'half'], [e.paidLeaves, 'paid leave'], [e.unpaidLeaves, 'unpaid']].filter(([n]) => n > 0).map(([n, l]) => `${n} ${l}`).join(', ') || '–'
+
 function Run({ r, hr, back, reload }) {
   const entries = useApi(() => api.payroll.entries(r.id), [r.id])
   const [edit, setEdit] = useState(null)
@@ -96,13 +101,16 @@ function Run({ r, hr, back, reload }) {
   const [ask, confirm] = useConfirm()
   const list = entries.data || []
   const total = list.reduce((a, e) => a + e.netSalary, 0)
+  const missing = list.filter((e) => e.missingDays > 0)
+  const gap = missing.length > 0 ? ` ${plural(missing.length, 'person has', 'people have')} days with no record, and will be paid for them.` : ''
   const draft = r.status === 'DRAFT'
   const title = monthName(r.month, r.year)
   const act = async (key, fn, done) => { if (await run(key, fn, done)) { await reload(); entries.reload() } }
 
-  const submit = async () => (await ask({ title: `Send ${title} for approval?`, body: `${plural(list.length, 'person', 'people')}, ${money(total)} in total. You can’t edit it after this.`, label: 'Send for approval' })) && act('submit', () => api.payroll.submit(r.id), 'Sent for approval.')
+  const submit = async () => (await ask({ title: `Send ${title} for approval?`, body: `${plural(list.length, 'person', 'people')}, ${money(total)} in total.${gap} You can’t edit it after this.`, label: 'Send for approval' })) && act('submit', () => api.payroll.submit(r.id), 'Sent for approval.')
+  const refill = async () => (await ask({ title: `Fill ${title} again?`, body: 'Salaries, attendance and leave are read again. Any changes you made to the lines are lost.', label: 'Fill again', danger: true })) && act('gen', () => api.payroll.generate(r.id), 'Filled again.')
   const approve = async () => {
-    const n = await ask({ title: `Approve ${title}?`, body: `This issues payslips to ${plural(list.length, 'person', 'people')}, ${money(total)} in total.`, note: 'Note to HR (optional)', label: 'Approve payroll' })
+    const n = await ask({ title: `Approve ${title}?`, body: `This issues payslips to ${plural(list.length, 'person', 'people')}, ${money(total)} in total.${gap}`, note: 'Note to HR (optional)', label: 'Approve payroll' })
     if (n !== false) act('approve', () => api.payroll.approve(r.id, n.trim()), 'Approved. Payslips are out.')
   }
   const reject = async () => {
@@ -118,6 +126,7 @@ function Run({ r, hr, back, reload }) {
       <Button kind="quiet" small onClick={back}><ArrowLeft size={16} />All runs</Button>
       <PageHead title={title}>
         {hr && draft && !list.length && !entries.loading && <Button busy={busy === 'gen'} onClick={() => act('gen', () => api.payroll.generate(r.id), 'Filled from salaries.')}>Fill from salaries</Button>}
+        {hr && draft && list.length > 0 && <Button kind="quiet" busy={busy === 'gen'} onClick={refill}>Fill again</Button>}
         {hr && draft && list.length > 0 && <Button busy={busy === 'submit'} onClick={submit}>Send for approval</Button>}
         {!hr && r.status === 'PENDING_APPROVAL' && <><Button kind="quiet" onClick={reject} busy={busy === 'reject'}>Reject</Button><Button onClick={approve} busy={busy === 'approve'}>Approve payroll</Button></>}
         {hr && (draft || r.status === 'REJECTED') && <Button kind="danger" onClick={remove} busy={busy === 'del'}>Delete</Button>}
@@ -130,9 +139,9 @@ function Run({ r, hr, back, reload }) {
       {r.rejectionReason && <p className="form-error">Rejected: {r.rejectionReason}. Delete this run and create the month again to fix it.</p>}
       {r.hrNotes && <p><b>HR:</b> {r.hrNotes}</p>}
       {r.adminNotes?.trim() && <p><b>Admin:</b> {r.adminNotes}</p>}
-      {draft && hr && list.length > 0 && <p>Attendance on each line starts from standard figures (20 of 22 days). Check them before you send the run.</p>}
+      {missing.length > 0 && r.status !== 'APPROVED' && <p className="form-error">{plural(missing.length, 'person has', 'people have')} working days with no check-in and no approved leave. Pay isn’t cut for these.{hr && draft && ' Edit the line to count a day as unpaid leave, or approve their leave and fill again.'}</p>}
       <Load of={entries} empty={<Empty title="No lines yet">{hr ? 'Filling adds everyone who has a salary set. Add salaries first if someone is missing.' : 'This run has no one in it.'}</Empty>}>
-        {(es) => <Table head={['Person', 'Basic', 'Allowances', 'Deductions', 'Take home', 'Days', '']} rows={es.map((e) => ({ key: e.id, cells: [e.employeeName, money(e.basicSalary), money(sum(e.allowances)), money(sum(e.deductions)), <strong>{money(e.netSalary)}</strong>, `${e.presentDays}/${e.workingDays}`, hr && draft && <Button small kind="quiet" onClick={() => setEdit(e)}>Edit</Button>] }))} />}
+        {(es) => <Table head={['Person', 'Gross', 'Deductions', 'Take home', 'Present', 'Half and leave', 'No record', '']} rows={es.map((e) => ({ key: e.id, cells: [e.employeeName, <Whole>{money(e.grossSalary)}</Whole>, <Whole>{money(sum(e.deductions))}</Whole>, <Whole><strong>{money(e.netSalary)}</strong></Whole>, <Whole>{e.presentDays} of {e.workingDays}</Whole>, away(e), e.missingDays > 0 ? <Status value="PENDING" label={plural(e.missingDays, 'day')} /> : '–', hr && draft && <Button small kind="quiet" onClick={() => setEdit(e)}>Edit</Button>] }))} />}
       </Load>
       {edit && <EditLine e={edit} close={() => setEdit(null)} saved={(x) => { entries.setData((es) => es.map((y) => (y.id === x.id ? x : y))); setEdit(null) }} />}
       {confirm}
@@ -141,13 +150,13 @@ function Run({ r, hr, back, reload }) {
 }
 
 function EditLine({ e, close, saved }) {
-  const [f, setF] = useState({ ...e, notes: e.notes || '' })
+  const [f, setF] = useState({ ...e, halfDays: e.halfDays || 0, missingDays: e.missingDays || 0, notes: e.notes || '' })
   const [run, busy] = useAction()
   const num = (k, label, extra) => <Field label={label} type="number" min={0} step="any" required value={f[k]} onChange={(x) => setF({ ...f, [k]: x.target.value })} {...extra} />
   const save = async (x) => {
     x.preventDefault()
     const n = (k) => Number(f[k]) || 0
-    const body = { basicSalary: n('basicSalary'), allowances: Object.fromEntries(Object.entries(f.allowances).map(([k, v]) => [k, Number(v) || 0])), deductions: e.deductions, workingDays: Math.round(n('workingDays')), presentDays: Math.round(n('presentDays')), paidLeaves: Math.round(n('paidLeaves')), unpaidLeaves: Math.round(n('unpaidLeaves')), overtimeHours: n('overtimeHours'), penalties: n('penalties'), notes: f.notes }
+    const body = { basicSalary: n('basicSalary'), allowances: Object.fromEntries(Object.entries(f.allowances).map(([k, v]) => [k, Number(v) || 0])), deductions: e.deductions, workingDays: Math.round(n('workingDays')), presentDays: Math.round(n('presentDays')), paidLeaves: Math.round(n('paidLeaves')), unpaidLeaves: Math.round(n('unpaidLeaves')), halfDays: Math.round(n('halfDays')), missingDays: Math.round(n('missingDays')), overtimeHours: n('overtimeHours'), penalties: n('penalties'), notes: f.notes }
     const r = await run('save', () => api.payroll.updateEntry(e.id, body), 'Line updated.')
     if (r) saved(r)
   }
@@ -161,9 +170,9 @@ function EditLine({ e, close, saved }) {
           {num('penalties', 'Penalties')}
         </div>
         <h3>Days</h3>
-        <div className="row">{num('workingDays', 'Working days', { min: 1, max: 31 })}{num('presentDays', 'Present', { max: 31 })}{num('paidLeaves', 'Paid leave', { max: 31 })}{num('unpaidLeaves', 'Unpaid leave', { max: 31 })}{num('overtimeHours', 'Overtime hours')}</div>
+        <div className="row">{num('workingDays', 'Working days', { min: 1, max: 31 })}{num('presentDays', 'Present', { max: 31 })}{num('halfDays', 'Half days', { max: 31 })}{num('paidLeaves', 'Paid leave', { max: 31 })}{num('unpaidLeaves', 'Unpaid leave', { max: 31 })}{num('missingDays', 'No record', { max: 31 })}{num('overtimeHours', 'Overtime hours')}</div>
         <Area label="Notes" rows={2} value={f.notes} onChange={(x) => setF({ ...f, notes: x.target.value })} />
-        <p>Tax, provident fund and unpaid-leave deductions are recalculated when you save. Overtime hours are recorded but don’t add pay.</p>
+        <p>An unpaid day takes off one day’s basic pay, and a half day takes off half of that. Days with no record and overtime hours don’t change pay. To settle a day with no record, take it off “No record” and add it to the right box.</p>
         <Button type="submit" busy={busy === 'save'}>Save line</Button>
       </form>
     </Modal>

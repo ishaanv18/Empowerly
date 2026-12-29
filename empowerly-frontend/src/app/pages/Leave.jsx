@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
-import { date, dayMonth, daysBetween, isoDay, plural, words } from '../../lib/format'
+import { date, dayMonth, daysBetween, isoDay, plural, weekday, words } from '../../lib/format'
 import { Area, Avatar, Button, Empty, Field, Load, Modal, PageHead, Panel, Select, Status, Table, Tabs, useAction, useConfirm } from '../../ui'
 import { LeaveSquares } from './Today'
 
@@ -11,6 +11,8 @@ const blank = { leaveType: 'CASUAL_LEAVE', startDate: '', endDate: '', reason: '
 export function MyLeave() {
   const balance = useApi(() => api.leave.balance())
   const mine = useApi(() => api.leave.mine())
+  const cal = useApi(() => api.calendar.view())
+  const holidays = (cal.data?.holidays || []).filter((h) => h.date >= isoDay()).slice(0, 5)
   const [open, setOpen] = useState(false)
   const [f, setF] = useState(blank)
   const [run, busy] = useAction()
@@ -32,6 +34,7 @@ export function MyLeave() {
     <>
       <PageHead title="Leave"><Button onClick={() => setOpen(true)}>Apply for leave</Button></PageHead>
       <Panel title="Left this year"><Load of={balance}>{(b) => <LeaveSquares b={b} />}</Load></Panel>
+      {holidays.length > 0 && <Panel title="Next holidays"><Table head={['Day', 'Holiday']} rows={holidays.map((h) => ({ key: h.date, cells: [weekday(h.date), <strong>{h.name}</strong>] }))} /></Panel>}
       <Panel title="Your requests">
         <Load of={mine} empty={<Empty title="No requests yet">When you apply, you can follow the answer here.</Empty>}>
           {(ls) => <Table head={['Type', 'From', 'To', 'Days', 'Answer', 'Remark', '']} rows={ls.map((l) => ({ key: l.id, cells: [<>{words(l.leaveType)}{l.isUnpaid && ', unpaid'}</>, date(l.startDate), date(l.endDate), l.numberOfDays, <Status value={l.status} />, l.hrRemarks?.trim() || '–', l.status === 'PENDING' && <Button small kind="quiet" busy={busy === l.id} onClick={() => withdraw(l)}>Withdraw</Button>] }))} />}

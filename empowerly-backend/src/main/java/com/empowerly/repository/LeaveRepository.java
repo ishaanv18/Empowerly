@@ -3,6 +3,7 @@ package com.empowerly.repository;
 import com.empowerly.model.Leave;
 import com.empowerly.model.User;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,6 +16,10 @@ public interface LeaveRepository extends MongoRepository<Leave, String> {
     List<Leave> findByEmployeeOrderByCreatedAtDesc(User employee);
 
     List<Leave> findByStatus(Leave.LeaveStatus status);
+
+    /** Without the people, who would be loaded again for every row. */
+    @Query(fields = "{ 'employee': 0, 'approvedBy': 0 }")
+    List<Leave> findDatesByEmployeeAndStatus(User employee, Leave.LeaveStatus status);
 
     List<Leave> findByStatusOrderByCreatedAtAsc(Leave.LeaveStatus status);
 

@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -21,6 +23,9 @@ public class PayrollService {
     private final PayslipRepository payslipRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final AttendanceRepository attendanceRepository;
+    private final LeaveRepository leaveRepository;
+    private final WorkCalendarService calendar;
 
     // ==================== HR METHODS ====================
 
@@ -67,8 +72,8 @@ public class PayrollService {
         // Get all users in the database
         List<User> employees = userRepository.findAll();
 
-        int totalEmployees = 0;
-        double totalAmount = 0.0;
+        List<LocalDate> workingDays = calendar.workingDays(YearMonth.of(payroll.getYear(), payroll.getMonth()));
+        List<PayrollEntry> entries = new ArrayList<>();
 
         for (User employee : employees) {
             // Get salary structure - use findAllActiveByEmployeeId to handle duplicates
@@ -82,14 +87,9 @@ public class PayrollService {
             // Take the first one (most recent due to sort order)
             SalaryStructure structure = salaryStructures.get(0);
 
-            // Get attendance data
-            int workingDays = getWorkingDaysInMonth(payroll.getMonth(), payroll.getYear());
-            int presentDays = getPresentDays(employee.getId(), payroll.getMonth(), payroll.getYear());
-            int paidLeaves = getPaidLeaves(employee.getId(), payroll.getMonth(), payroll.getYear());
-            int unpaidLeaves = getUnpaidLeaves(employee.getId(), payroll.getMonth(), payroll.getYear());
-
-            // Create payroll entry
+            // Create payroll entry. The id is fixed, so filling twice can't list anyone twice
             PayrollEntry entry = new PayrollEntry();
+            entry.setId(payrollId + "-" + employee.getId());
             entry.setPayrollId(payrollId);
             entry.setEmployeeId(employee.getId());
             entry.setEmployeeName(employee.getName());
@@ -107,27 +107,20 @@ public class PayrollService {
             entry.setAllowances(allowances);
 
             // Set attendance
-            entry.setWorkingDays(workingDays);
-            entry.setPresentDays(presentDays);
-            entry.setPaidLeaves(paidLeaves);
-            entry.setUnpaidLeaves(unpaidLeaves);
-            entry.setOvertimeHours(0.0);
+            countDays(entry, employee, YearMonth.of(payroll.getYear(), payroll.getMonth()), workingDays);
             entry.setPenalties(0.0);
 
             // Calculate salary
             calculateSalary(entry, structure);
 
             entry.setStatus(PayrollEntryStatus.GENERATED);
-            payrollEntryRepository.save(entry);
-
-            totalEmployees++;
-            totalAmount += entry.getNetSalary();
+            entries.add(entry);
         }
 
-        // Update payroll
-        payroll.setTotalEmployees(totalEmployees);
-        payroll.setTotalAmount(totalAmount);
-        payroll = payrollRepository.save(payroll);
+        // Filling again replaces the lines instead of adding to them
+        payrollEntryRepository.deleteAll(payrollEntryRepository.findByPayrollId(payrollId));
+        payrollEntryRepository.saveAll(entries);
+        payroll = saveTotals(payroll, entries);
 
         auditLogService.logAction(
                 "SYSTEM",
@@ -135,7 +128,7 @@ public class PayrollService {
                 "PAYROLL",
                 payrollId,
                 "Payroll entries generated",
-                Map.of("totalEmployees", totalEmployees, "totalAmount", totalAmount),
+                Map.of("totalEmployees", payroll.getTotalEmployees(), "totalAmount", payroll.getTotalAmount()),
                 null,
                 null);
 
@@ -145,6 +138,11 @@ public class PayrollService {
     public PayrollEntryResponse updatePayrollEntry(String entryId, UpdatePayrollEntryRequest request) {
         PayrollEntry entry = payrollEntryRepository.findById(entryId)
                 .orElseThrow(() -> new RuntimeException("Payroll entry not found"));
+        Payroll payroll = payrollRepository.findById(entry.getPayrollId())
+                .orElseThrow(() -> new RuntimeException("Payroll not found"));
+        if (payroll.getStatus() != PayrollStatus.DRAFT) {
+            throw new RuntimeException("Only DRAFT payroll can be edited");
+        }
 
         // Update values
         entry.setBasicSalary(request.getBasicSalary());
@@ -153,6 +151,8 @@ public class PayrollService {
         entry.setPresentDays(request.getPresentDays());
         entry.setPaidLeaves(request.getPaidLeaves());
         entry.setUnpaidLeaves(request.getUnpaidLeaves());
+        entry.setHalfDays(request.getHalfDays());
+        entry.setMissingDays(request.getMissingDays());
         entry.setOvertimeHours(request.getOvertimeHours());
         entry.setPenalties(request.getPenalties());
         entry.setNotes(request.getNotes());
@@ -166,6 +166,7 @@ public class PayrollService {
         calculateSalary(entry, structure);
 
         entry = payrollEntryRepository.save(entry);
+        saveTotals(payroll, payrollEntryRepository.findByPayrollId(payroll.getId()));
 
         auditLogService.logAction(
                 "HR", // Since we don't have the user ID here in arguments, assuming HR role context
@@ -376,10 +377,13 @@ public class PayrollService {
         double pf = entry.getBasicSalary() * (structure.getPfPercentage() / 100);
         deductions.put("PF", pf);
 
-        // Unpaid leave deduction
+        // Unpaid leave costs a day's basic pay, and a half day costs half of that
+        double dayPay = entry.getWorkingDays() > 0 ? entry.getBasicSalary() / entry.getWorkingDays() : 0;
         if (entry.getUnpaidLeaves() > 0) {
-            double unpaidLeaveDeduction = (entry.getBasicSalary() / entry.getWorkingDays()) * entry.getUnpaidLeaves();
-            deductions.put("UnpaidLeave", unpaidLeaveDeduction);
+            deductions.put("UnpaidLeave", dayPay * entry.getUnpaidLeaves());
+        }
+        if (entry.getHalfDays() > 0) {
+            deductions.put("HalfDays", dayPay / 2 * entry.getHalfDays());
         }
 
         // Penalties
@@ -415,6 +419,7 @@ public class PayrollService {
             payslip.setPresentDays(entry.getPresentDays());
             payslip.setPaidLeaves(entry.getPaidLeaves());
             payslip.setUnpaidLeaves(entry.getUnpaidLeaves());
+            payslip.setHalfDays(entry.getHalfDays());
             payslip.setOvertimeHours(entry.getOvertimeHours());
             payslip.setGeneratedAt(LocalDateTime.now());
 
@@ -424,25 +429,58 @@ public class PayrollService {
 
     // ==================== HELPER METHODS ====================
 
-    private int getWorkingDaysInMonth(int month, int year) {
-        // Simplified: assume 22 working days per month
-        return 22;
+    private Payroll saveTotals(Payroll payroll, List<PayrollEntry> entries) {
+        payroll.setTotalEmployees(entries.size());
+        payroll.setTotalAmount(entries.stream().mapToDouble(PayrollEntry::getNetSalary).sum());
+        return payrollRepository.save(payroll);
     }
 
-    private int getPresentDays(String employeeId, int month, int year) {
-        // Get from attendance repository
-        // Simplified implementation
-        return 20;
-    }
+    /**
+     * Gives each working day of the month one result: on leave, present, half day or missing. Leave comes first,
+     * because approving it also writes attendance rows. Missing days are only shown to HR: they never change pay.
+     */
+    private void countDays(PayrollEntry entry, User employee, YearMonth month, List<LocalDate> workingDays) {
+        List<Leave> leaves = leaveRepository.findDatesByEmployeeAndStatus(employee, Leave.LeaveStatus.APPROVED);
+        List<Attendance> records = attendanceRepository
+                .findDaysByUserAndDateBetween(employee, month.atDay(1).minusDays(1), month.plusMonths(1).atDay(1)).stream()
+                .filter(a -> !"LEAVE".equals(a.getStatus()))
+                .toList();
+        Map<LocalDate, Attendance> byDay = records.stream()
+                .collect(Collectors.toMap(Attendance::getDate, a -> a, (first, second) -> first));
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
 
-    private int getPaidLeaves(String employeeId, int month, int year) {
-        // Get from leave repository
-        return 1;
-    }
+        int present = 0, half = 0, paid = 0, unpaid = 0, missing = 0;
+        for (LocalDate day : workingDays) {
+            Optional<Leave> leave = leaves.stream()
+                    .filter(l -> !day.isBefore(l.getStartDate()) && !day.isAfter(l.getEndDate())).findFirst();
+            Attendance record = byDay.get(day);
+            if (leave.isPresent()) {
+                if (Boolean.TRUE.equals(leave.get().getIsUnpaid())) {
+                    unpaid++;
+                } else {
+                    paid++;
+                }
+            } else if (record != null) {
+                if ("HALF_DAY".equals(record.getAttendanceStatus())) {
+                    half++;
+                } else {
+                    present++;
+                }
+            } else if (day.isBefore(today)) {
+                missing++;
+            }
+        }
+        long overtime = records.stream()
+                .filter(a -> !Boolean.TRUE.equals(a.getAutoClosed()) && a.getOvertimeMinutes() != null)
+                .mapToLong(Attendance::getOvertimeMinutes).sum();
 
-    private int getUnpaidLeaves(String employeeId, int month, int year) {
-        // Get from leave repository
-        return 0;
+        entry.setWorkingDays(workingDays.size());
+        entry.setPresentDays(present);
+        entry.setHalfDays(half);
+        entry.setPaidLeaves(paid);
+        entry.setUnpaidLeaves(unpaid);
+        entry.setMissingDays(missing);
+        entry.setOvertimeHours(Math.round(overtime / 6.0) / 10.0);
     }
 
     private PayrollResponse convertToPayrollResponse(Payroll payroll) {
@@ -491,6 +529,8 @@ public class PayrollService {
         response.setPresentDays(entry.getPresentDays());
         response.setPaidLeaves(entry.getPaidLeaves());
         response.setUnpaidLeaves(entry.getUnpaidLeaves());
+        response.setHalfDays(entry.getHalfDays());
+        response.setMissingDays(entry.getMissingDays());
         response.setOvertimeHours(entry.getOvertimeHours());
         response.setPenalties(entry.getPenalties());
         response.setNotes(entry.getNotes());
@@ -514,6 +554,7 @@ public class PayrollService {
         response.setPresentDays(payslip.getPresentDays());
         response.setPaidLeaves(payslip.getPaidLeaves());
         response.setUnpaidLeaves(payslip.getUnpaidLeaves());
+        response.setHalfDays(payslip.getHalfDays());
         response.setOvertimeHours(payslip.getOvertimeHours());
         response.setGeneratedAt(payslip.getGeneratedAt());
         response.setPdfUrl(payslip.getPdfUrl());

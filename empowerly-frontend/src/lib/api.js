@@ -121,6 +121,12 @@ export const api = {
     approve: (id, remarks) => post(`/leave/approve/${id}`, { remarks }),
     reject: (id, remarks) => post(`/leave/reject/${id}`, { remarks }),
   },
+  calendar: {
+    view: () => get('/calendar'),
+    daysOff: (b) => put('/calendar/days-off', b),
+    addHoliday: (date, name) => put(`/calendar/holidays/${date}`, { name }),
+    removeHoliday: (date) => del(`/calendar/holidays/${date}`),
+  },
   payroll: {
     all: () => get('/payroll'),
     entries: (id) => get(`/payroll/${id}/entries`),

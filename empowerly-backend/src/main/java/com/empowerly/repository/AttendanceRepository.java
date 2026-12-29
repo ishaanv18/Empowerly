@@ -3,8 +3,10 @@ package com.empowerly.repository;
 import com.empowerly.model.Attendance;
 import com.empowerly.model.User;
 import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.mongodb.repository.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,4 +25,8 @@ public interface AttendanceRepository extends MongoRepository<Attendance, String
     List<Attendance> findByCheckInTimeBetween(LocalDateTime start, LocalDateTime end);
 
     List<Attendance> findByStatus(String status);
+
+    /** Both ends are left out. Skips loading the person again for every row. */
+    @Query(fields = "{ 'user': 0 }")
+    List<Attendance> findDaysByUserAndDateBetween(User user, LocalDate after, LocalDate before);
 }

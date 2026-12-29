@@ -36,6 +36,7 @@ public class Payslip {
     private int presentDays;
     private int paidLeaves;
     private int unpaidLeaves;
+    private int halfDays;
     private double overtimeHours;
 
     // Metadata

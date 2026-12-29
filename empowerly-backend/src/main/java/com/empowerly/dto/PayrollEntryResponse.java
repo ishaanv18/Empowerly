@@ -27,6 +27,8 @@ public class PayrollEntryResponse {
     private int presentDays;
     private int paidLeaves;
     private int unpaidLeaves;
+    private int halfDays;
+    private int missingDays; // Working days with no check-in and no approved leave
     private double overtimeHours;
 
     private double penalties;

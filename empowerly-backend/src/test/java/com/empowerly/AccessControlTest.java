@@ -54,6 +54,7 @@ class AccessControlTest {
     @MockBean EmailService email;
     @MockBean AuditLogService audit;
     @MockBean PayrollService payroll;
+    @MockBean WorkCalendarService calendar;
     @MockBean PerformanceReviewService reviews;
     @MockBean LeaveService leaves;
     @MockBean AttendanceService attendance;
@@ -97,7 +98,8 @@ class AccessControlTest {
             "GET,/api/payroll/x/entries,HR", "POST,/api/payroll/x/generate,HR", "POST,/api/payroll/x/submit,HR",
             "PUT,/api/payroll/entry/x,HR", "POST,/api/payroll/salary-structure,HR",
             "GET,/api/payroll/salary-structures,HR", "GET,/api/payroll/salary-structure/x,HR",
-            "POST,/api/payroll/x/approve,ADMIN", "POST,/api/payroll/x/reject,ADMIN",
+            "POST,/api/payroll/x/approve,ADMIN", "PUT,/api/calendar/days-off,HR",
+            "PUT,/api/calendar/holidays/2027-01-26,HR", "DELETE,/api/calendar/holidays/2027-01-26,HR", "POST,/api/payroll/x/reject,ADMIN",
             "POST,/api/reviews/cycles,HR", "PUT,/api/reviews/cycles/x/publish,HR", "PUT,/api/reviews/cycles/x/close,HR",
             "PUT,/api/reviews/cycles/x/reopen,HR", "PUT,/api/reviews/cycles/x/extend,HR",
             "DELETE,/api/reviews/cycles/x,HR", "GET,/api/reviews/cycle/x,HR", "PUT,/api/reviews/x/evaluate,HR",

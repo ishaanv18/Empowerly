@@ -45,6 +45,8 @@ public class Attendance {
 
     private Long overtimeMinutes; // Overtime duration in minutes
 
+    private Boolean autoClosed; // Closed by the system, so the hours after work are not real
+
     @CreatedDate
     private LocalDateTime createdAt;
 

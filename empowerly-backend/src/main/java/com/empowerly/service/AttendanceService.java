@@ -278,6 +278,7 @@ public class AttendanceService {
                         try {
                                 attendance.setCheckOutTime(LocalDateTime.now());
                                 attendance.setStatus("CHECKED_OUT");
+                                attendance.setAutoClosed(true);
 
                                 // Calculate duration and work hours
                                 attendance.calculateDuration();
