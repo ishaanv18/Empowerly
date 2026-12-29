@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom'
 import { useInView } from 'motion/react'
 
 const NEWS = [
+  { name: 'Your manager can say yes', text: 'Managers now answer leave and attendance corrections for the people who report to them, on their own My team page. HR and admins still can too.', to: '/features#leave', link: 'About leave' },
+  { name: 'Forgot to check in?', text: 'Send the right times for any of the past 60 days. Once they’re approved, your hours are worked out again.', to: '/features#attendance', link: 'About corrections' },
   { name: 'Payslips you can keep', text: 'Download any payslip as a PDF. An email tells you when a new one is ready, and leaves the amounts out.', to: '/features#payroll', link: 'About payslips' },
-  { name: 'Leave answers in your inbox', text: 'When HR approves or declines your request, you get an email with the dates and any remark.', to: '/features#leave', link: 'About leave' },
-  { name: 'A calendar that knows your weekends', text: 'HR sets the weekly days off, even just the 2nd and 4th Saturday, and adds holidays. The next ones show on everyone’s Leave page.', to: '/features#payroll', link: 'How payroll uses it' },
+  { name: 'Leave answers in your inbox', text: 'When your request is approved or declined, you get an email with the dates and any remark.', to: '/features#leave', link: 'How answers work' },
+  { name: 'A calendar that knows your weekends', text: 'HR sets the weekly days off, even just the 2nd and 4th Saturday, and adds holidays. Days off inside your leave no longer use up your balance.', to: '/features#leave', link: 'How leave counts days' },
   { name: 'Letters worth opening', text: 'Offer and appointment letters have a new design, duties that match the department and room for both people to sign.', to: '/features#documents', link: 'About letters' },
   { name: 'A second lock on your account', text: 'Two-step sign-in asks for a code from a free app on your phone, so a stolen password isn’t enough.', to: '/app/account', link: 'Turn it on' },
   { name: 'Forgot your password?', text: 'Get a code by email and choose a new one. It works for 10 minutes, and every device is signed out.', to: '/forgot', link: 'Reset a password' },
