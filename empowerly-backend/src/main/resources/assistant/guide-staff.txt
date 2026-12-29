@@ -10,4 +10,4 @@ Review cycles: **New cycle**, then **Publish** so people can start. **Add a day*
 Letters: **Write a letter** makes an offer or appointment letter as a PDF.
 Feedback inbox: notes arrive without names. **Answer in private**, **Answer in public** or **Mark resolved**.
 Contact messages (admins only): messages from the public contact page.
-Security: alerts to review and resolve. Audit log: search sign-ins, approvals and changes.
+Security: alerts to review and resolve, plus recent sign-ins, failed attempts and sign-outs. Three failed sign-ins for one email in 10 minutes raise a critical alert, and a sign-in between 11 pm and 5 am raises a warning. Audit log: search sign-ins, approvals and changes.

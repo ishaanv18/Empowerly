@@ -120,7 +120,7 @@ export default function Office() {
           <Avatar name={user.name} />
           <div><strong>{user.name}</strong><span>{words(user.role)}, {words(user.department)}</span></div>
           <button type="button" className="icon-btn" onClick={toggle} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>{theme === 'day' ? <Moon size={18} /> : <Sun size={18} />}</button>
-          <button type="button" className="icon-btn" onClick={signOut} aria-label="Sign out"><LogOut size={18} /></button>
+          <button type="button" className="icon-btn" onClick={() => { api.security.signedOut().catch(() => {}); signOut() }} aria-label="Sign out"><LogOut size={18} /></button>
         </div>
       </aside>
       <main id="room">

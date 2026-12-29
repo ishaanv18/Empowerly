@@ -1,5 +1,7 @@
 package com.empowerly.config;
 
+import com.empowerly.model.LoginAttempt;
+import com.empowerly.model.SessionRecord;
 import com.empowerly.model.Conversation;
 import com.empowerly.model.MfaChallenge;
 import com.empowerly.model.OTP;
@@ -37,6 +39,7 @@ public class DatabaseRules {
 
     private static final Logger logger = LoggerFactory.getLogger(DatabaseRules.class);
     private static final Duration CODE_LIFE = Duration.ofMinutes(5);
+    private static final Duration SIGN_INS_KEPT = Duration.ofDays(90);
 
     private final MongoTemplate mongo;
 
@@ -62,6 +65,12 @@ public class DatabaseRules {
                 new Index("createdAt", Sort.Direction.ASC).expire(CODE_LIFE)));
         add("old attempt counts expire", () -> mongo.indexOps(Attempts.COLLECTION).ensureIndex(
                 new Index("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO)));
+        add("sign-in history is kept for 90 days", () -> mongo.indexOps(LoginAttempt.class).ensureIndex(
+                new Index("loginTime", Sort.Direction.ASC).expire(SIGN_INS_KEPT)));
+        add("fast count of failed sign-ins", () -> mongo.indexOps(LoginAttempt.class).ensureIndex(
+                new Index("email", Sort.Direction.ASC).on("loginTime", Sort.Direction.DESC)));
+        add("session history is kept for 90 days", () -> mongo.indexOps(SessionRecord.class).ensureIndex(
+                new Index("timestamp", Sort.Direction.ASC).expire(SIGN_INS_KEPT)));
         add("fast chat lookup",
                 () -> mongo.indexOps(Conversation.class).ensureIndex(new Index("participantIds", Sort.Direction.ASC)));
     }

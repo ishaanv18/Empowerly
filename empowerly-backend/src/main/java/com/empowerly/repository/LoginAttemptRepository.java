@@ -18,4 +18,8 @@ public interface LoginAttemptRepository extends MongoRepository<LoginAttempt, St
     List<LoginAttempt> findByIsUnusualTrueOrderByLoginTimeDesc();
 
     List<LoginAttempt> findByLoginTimeBetweenOrderByLoginTimeDesc(LocalDateTime start, LocalDateTime end);
+
+    List<LoginAttempt> findTop200ByOrderByLoginTimeDesc();
+
+    long countBySuccessFalseAndLoginTimeAfter(LocalDateTime after);
 }

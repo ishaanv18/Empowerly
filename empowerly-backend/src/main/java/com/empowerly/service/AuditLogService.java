@@ -12,7 +12,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -35,16 +34,23 @@ public class AuditLogService {
             "accountNumber", "bankAccount", "ssn", "taxId");
 
     /**
-     * Log an action asynchronously to avoid blocking main operations
+     * Records an action. A failure here never stops the action itself. It must run on the request's own thread,
+     * because the person, address and browser are read from the request.
      */
-    @Async
     public void logAction(String userId, String action, String entityType, String entityId,
             String description, Map<String, Object> details, String ipAddress,
             String userAgent, String status, String errorMessage) {
         try {
-            User user = userRepository.findById(userId).orElse(null);
-            String userName = user != null ? user.getName() : "Unknown";
-            String userRole = user != null && user.getRole() != null ? user.getRole().toString() : "EMPLOYEE";
+            User user = userId == null ? null : userRepository.findById(userId).orElse(null);
+            if (user == null && Caller.userId() != null) {
+                // Some callers only know "HR" or "SYSTEM", so name the person who is signed in
+                user = userRepository.findById(Caller.userId()).orElse(null);
+                if (user != null) userId = user.getId();
+            }
+            String userName = user != null ? user.getName() : "SYSTEM".equals(userId) ? "System" : "Unknown";
+            String userRole = user != null && user.getRole() != null ? user.getRole().toString() : null;
+            if (ipAddress == null) ipAddress = Caller.address();
+            if (userAgent == null) userAgent = Caller.browser();
 
             // Sanitize details to mask sensitive data
             Map<String, Object> sanitizedDetails = sanitizeDetails(details);
@@ -63,7 +69,6 @@ public class AuditLogService {
     /**
      * Overloaded method for successful actions (no error message)
      */
-    @Async
     public void logAction(String userId, String action, String entityType, String entityId,
             String description, Map<String, Object> details, String ipAddress,
             String userAgent) {

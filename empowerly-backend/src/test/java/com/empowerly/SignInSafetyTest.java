@@ -55,6 +55,7 @@ class SignInSafetyTest {
     @MockBean Attempts attempts;
     @MockBean EmailService email;
     @MockBean AuditLogService audit;
+    @MockBean SecurityMonitoringService security;
 
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, PasswordReset> savedResets = new HashMap<>();
@@ -83,6 +84,7 @@ class SignInSafetyTest {
             }
             return null;
         }).when(attempts).count(any(), any(), anyInt());
+        doAnswer(i -> tries.merge(i.getArgument(0) + ":" + i.getArgument(1), -1, Integer::sum)).when(attempts).forgive(any(), any());
     }
 
     private User person(String id, User.Role role) {
@@ -155,6 +157,17 @@ class SignInSafetyTest {
 
     private MockHttpServletResponse second(String challenge, String code) throws Exception {
         return call("POST", "/api/auth/mfa", null, Map.of("challenge", challenge, "code", code));
+    }
+
+    // ---- password guessing ----
+
+    @Test
+    void tenWrongPasswordsAreTheLimitAndRightOnesDoNotCount() throws Exception {
+        for (int i = 0; i < 12; i++) login(OLD);
+        for (int i = 0; i < 10; i++) {
+            assertEquals("Invalid email or password", refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", "wrong"))));
+        }
+        assertTrue(refused(call("POST", "/api/auth/login", null, Map.of("email", me.getEmail(), "password", OLD))).startsWith("Too many tries"));
     }
 
     // ---- password reset ----

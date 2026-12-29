@@ -17,4 +17,6 @@ public interface SessionRecordRepository extends MongoRepository<SessionRecord, 
             LocalDateTime end);
 
     List<SessionRecord> findByActionOrderByTimestampDesc(String action);
+
+    List<SessionRecord> findTop200ByOrderByTimestampDesc();
 }

@@ -24,6 +24,13 @@ public class Attempts {
 
     private final MongoTemplate mongo;
 
+    /** Takes one try back, for when it turned out to be right. */
+    public void forgive(String what, String who) {
+        long window = Instant.now().getEpochSecond() / WINDOW;
+        mongo.updateFirst(Query.query(Criteria.where("_id").is(what + ":" + who + ":" + window).and("count").gt(0)),
+                new Update().inc("count", -1), COLLECTION);
+    }
+
     /** Counts this try and fails once there have been more than {@code limit} in 15 minutes. */
     public void count(String what, String who, int limit) {
         long window = Instant.now().getEpochSecond() / WINDOW;

@@ -5,6 +5,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface SecurityAlertRepository extends MongoRepository<SecurityAlert, String> {
@@ -15,4 +16,7 @@ public interface SecurityAlertRepository extends MongoRepository<SecurityAlert, 
     List<SecurityAlert> findBySeverityOrderByDetectedAtDesc(String severity);
 
     List<SecurityAlert> findByStatusAndSeverityOrderByDetectedAtDesc(String status, String severity);
+
+    Optional<SecurityAlert> findFirstByUserNameAndAlertTypeAndStatusOrderByDetectedAtDesc(String userName,
+            String alertType, String status);
 }

@@ -9,10 +9,15 @@ import com.empowerly.repository.SecurityAlertRepository;
 import com.empowerly.repository.SessionRecordRepository;
 import com.empowerly.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
@@ -20,30 +25,80 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class SecurityMonitoringService {
 
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("HH:mm");
+
     private final SessionRecordRepository sessionRecordRepository;
     private final LoginAttemptRepository loginAttemptRepository;
     private final SecurityAlertRepository securityAlertRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
 
-    // ==================== SESSION RECORDING ====================
+    private static final Logger logger = LoggerFactory.getLogger(SecurityMonitoringService.class);
 
-    public SessionRecord recordSession(String userId, String action, String actionType,
-            String ipAddress, String userAgent, Map<String, Object> metadata) {
+    // ==================== RECORDING ====================
+
+    /** Recording must never stop anybody from signing in or out, so problems are only logged. */
+    private void safely(Runnable work) {
+        try {
+            work.run();
+        } catch (Exception e) {
+            logger.error("Could not record a sign-in event: {}", e.getMessage());
+        }
+    }
+
+    public void signInFailed(User user, String email, String reason) {
+        safely(() -> {
+            // Saved first, so this try is part of the count
+            save(user, email, false, reason);
+            checkMultipleFailedAttempts(user, key(email));
+        });
+    }
+
+    public void signedIn(User user) {
+        safely(() -> {
+            LoginAttempt attempt = save(user, user.getEmail(), true, null);
+            analyzeLoginPattern(attempt, user);
+        });
+        recordSession(user, "LOGIN");
+    }
+
+    public void signedOut(String userId) {
         User user = userRepository.findById(userId).orElse(null);
+        if (user == null) return;
+        recordSession(user, "LOGOUT");
+        auditLogService.logAction(userId, "LOGOUT", "USER", userId, "User signed out: " + user.getEmail(),
+                Map.of("email", user.getEmail()), null, null);
+    }
 
-        SessionRecord record = new SessionRecord();
-        record.setUserId(userId);
-        record.setUserName(user != null ? user.getName() : "Unknown");
-        record.setUserRole(user != null && user.getRole() != null ? user.getRole().toString() : "EMPLOYEE");
-        record.setAction(action);
-        record.setActionType(actionType);
-        record.setIpAddress(ipAddress);
-        record.setUserAgent(userAgent);
-        record.setTimestamp(LocalDateTime.now());
-        record.setMetadata(metadata);
+    private void recordSession(User user, String action) {
+        safely(() -> {
+            SessionRecord record = new SessionRecord();
+            record.setUserId(user.getId());
+            record.setUserName(user.getName());
+            record.setUserRole(user.getRole() != null ? user.getRole().toString() : null);
+            record.setAction(action);
+            record.setActionType("ACCOUNT");
+            record.setIpAddress(Caller.address());
+            record.setUserAgent(Caller.browser());
+            record.setTimestamp(LocalDateTime.now());
+            sessionRecordRepository.save(record);
+        });
+    }
 
-        return sessionRecordRepository.save(record);
+    private static String key(String email) {
+        return email.trim().toLowerCase();
+    }
+
+    private LoginAttempt save(User user, String email, boolean success, String reason) {
+        LoginAttempt attempt = new LoginAttempt();
+        attempt.setEmail(key(email));
+        attempt.setUserId(user != null ? user.getId() : null);
+        attempt.setSuccess(success);
+        attempt.setFailureReason(reason);
+        attempt.setIpAddress(Caller.address());
+        attempt.setUserAgent(Caller.browser());
+        attempt.setLoginTime(LocalDateTime.now());
+        return loginAttemptRepository.save(attempt);
     }
 
     public List<SessionRecord> getSessionHistory(String userId, LocalDateTime start, LocalDateTime end) {
@@ -57,85 +112,59 @@ public class SecurityMonitoringService {
         if (start != null && end != null) {
             return sessionRecordRepository.findByTimestampBetweenOrderByTimestampDesc(start, end);
         }
-        return sessionRecordRepository.findAll();
+        return sessionRecordRepository.findTop200ByOrderByTimestampDesc();
     }
 
     // ==================== LOGIN PATTERN ANALYSIS ====================
 
-    public LoginAttempt recordLoginAttempt(String email, String userId, boolean success,
-            String failureReason, String ipAddress, String userAgent) {
-        LoginAttempt attempt = new LoginAttempt();
-        attempt.setEmail(email);
-        attempt.setUserId(userId);
-        attempt.setSuccess(success);
-        attempt.setFailureReason(failureReason);
-        attempt.setIpAddress(ipAddress);
-        attempt.setUserAgent(userAgent);
-        attempt.setLoginTime(LocalDateTime.now());
+    public static boolean unusualHour(LocalTime t) {
+        return t.getHour() >= 23 || t.getHour() < 5;
+    }
 
-        // Analyze if this login is unusual
-        if (success) {
-            analyzeLoginPattern(attempt);
+    private void analyzeLoginPattern(LoginAttempt attempt, User user) {
+        if (!unusualHour(attempt.getLoginTime().toLocalTime())) return;
+        attempt.setUnusual(true);
+        attempt.setUnusualReason("Between 11 pm and 5 am");
+        loginAttemptRepository.save(attempt);
+        // One alert a night is enough, however often they sign in
+        if (waiting(attempt.getEmail(), "UNUSUAL_TIME", Duration.ofHours(12)) == null) {
+            generateAlert(user.getId(), attempt.getEmail(), "UNUSUAL_TIME", "WARNING",
+                    user.getName() + " signed in at " + attempt.getLoginTime().format(CLOCK)
+                            + ". Sign-ins between 11 pm and 5 am are flagged.");
+        }
+    }
+
+    private void checkMultipleFailedAttempts(User user, String email) {
+        int failures = loginAttemptRepository.findByEmailAndSuccessFalseAndLoginTimeAfter(
+                email, LocalDateTime.now().minusMinutes(10)).size();
+        if (failures < 3) return;
+        String what = failures + " failed sign-ins in 10 minutes"
+                + (user == null ? ", for an email that has no account" : "")
+                + (Caller.address() == null ? "." : ". Latest address: " + Caller.address() + ".");
+        SecurityAlert open = waiting(email, "MULTIPLE_FAILURES", Duration.ofHours(1));
+        if (open == null) {
+            generateAlert(user != null ? user.getId() : null, email, "MULTIPLE_FAILURES", "CRITICAL", what);
         } else {
-            checkMultipleFailedAttempts(email);
-        }
-
-        return loginAttemptRepository.save(attempt);
-    }
-
-    public void recordLogout(String userId) {
-        List<LoginAttempt> recentLogins = loginAttemptRepository.findByUserIdOrderByLoginTimeDesc(userId);
-        if (!recentLogins.isEmpty()) {
-            LoginAttempt lastLogin = recentLogins.get(0);
-            if (lastLogin.getLogoutTime() == null) {
-                lastLogin.setLogoutTime(LocalDateTime.now());
-                loginAttemptRepository.save(lastLogin);
-            }
+            // The same burst: keep one alert up to date instead of adding one per try
+            open.setDescription(what);
+            open.setDetectedAt(LocalDateTime.now());
+            securityAlertRepository.save(open);
         }
     }
 
-    private void analyzeLoginPattern(LoginAttempt attempt) {
-        // Check for unusual login time (11 PM - 5 AM)
-        LocalTime loginTime = attempt.getLoginTime().toLocalTime();
-        if (loginTime.isAfter(LocalTime.of(23, 0)) || loginTime.isBefore(LocalTime.of(5, 0))) {
-            attempt.setUnusual(true);
-            attempt.setUnusualReason("Login during unusual hours (11 PM - 5 AM)");
-
-            // Generate alert
-            User user = userRepository.findById(attempt.getUserId()).orElse(null);
-            if (user != null) {
-                generateAlert(
-                        attempt.getUserId(),
-                        user.getName(),
-                        "UNUSUAL_TIME",
-                        "WARNING",
-                        String.format("Login detected at unusual time: %s", attempt.getLoginTime()));
-            }
-        }
-    }
-
-    private void checkMultipleFailedAttempts(String email) {
-        LocalDateTime tenMinutesAgo = LocalDateTime.now().minusMinutes(10);
-        List<LoginAttempt> recentFailures = loginAttemptRepository
-                .findByEmailAndSuccessFalseAndLoginTimeAfter(email, tenMinutesAgo);
-
-        if (recentFailures.size() >= 3) {
-            // Generate critical alert
-            generateAlert(
-                    null,
-                    email,
-                    "MULTIPLE_FAILURES",
-                    "CRITICAL",
-                    String.format("Multiple failed login attempts detected: %d attempts in 10 minutes",
-                            recentFailures.size()));
-        }
+    /** An unanswered alert of this kind for this email, if it is recent. */
+    private SecurityAlert waiting(String email, String type, Duration within) {
+        return securityAlertRepository
+                .findFirstByUserNameAndAlertTypeAndStatusOrderByDetectedAtDesc(email, type, "NEW")
+                .filter(a -> a.getDetectedAt().isAfter(LocalDateTime.now().minus(within)))
+                .orElse(null);
     }
 
     public List<LoginAttempt> getLoginHistory(LocalDateTime start, LocalDateTime end) {
         if (start != null && end != null) {
             return loginAttemptRepository.findByLoginTimeBetweenOrderByLoginTimeDesc(start, end);
         }
-        return loginAttemptRepository.findAll();
+        return loginAttemptRepository.findTop200ByOrderByLoginTimeDesc();
     }
 
     public List<LoginAttempt> getUnusualLogins() {
@@ -176,7 +205,7 @@ public class SecurityMonitoringService {
     }
 
     public List<SecurityAlert> getAllAlerts() {
-        return securityAlertRepository.findAll();
+        return securityAlertRepository.findAll(Sort.by(Sort.Direction.DESC, "detectedAt"));
     }
 
     public List<SecurityAlert> getAlertsBySeverity(String severity) {
@@ -206,7 +235,8 @@ public class SecurityMonitoringService {
         return null;
     }
 
-    public SecurityAlert resolveAlert(String alertId, String adminId, String resolution) {
+    public SecurityAlert resolveAlert(String alertId, String adminId, String note) {
+        String resolution = note == null ? "" : note;
         SecurityAlert alert = securityAlertRepository.findById(alertId).orElse(null);
         if (alert != null) {
             alert.setStatus("RESOLVED");
@@ -245,6 +275,7 @@ public class SecurityMonitoringService {
                 "totalLogins", totalLogins,
                 "unusualLogins", unusualLogins,
                 "activeAlerts", activeAlerts,
-                "criticalAlerts", criticalAlerts);
+                "criticalAlerts", criticalAlerts,
+                "failedLogins", loginAttemptRepository.countBySuccessFalseAndLoginTimeAfter(LocalDateTime.now().minusHours(24)));
     }
 }

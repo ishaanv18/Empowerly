@@ -58,6 +58,9 @@ public class AuthService {
     @Autowired
     private Attempts attempts;
 
+    @Autowired
+    private SecurityMonitoringService security;
+
     private static final Duration CHALLENGE_LIFE = Duration.ofMinutes(5);
     private final SecureRandom random = new SecureRandom();
 
@@ -168,6 +171,7 @@ public class AuthService {
                 Map.of("email", user.getEmail()),
                 null,
                 null);
+        security.signedIn(user);
 
         // Generate JWT token
         String token = jwtUtil.generateToken(user.getEmail(), user.getId(), user.getRole().name());
@@ -177,85 +181,52 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        String email = request.getEmail();
+        User user = userRepository.findByEmail(email).orElse(null);
+        // Counted per address too, so a stranger can't lock somebody else out
+        String who = email.trim().toLowerCase() + "|" + Caller.limitAddress();
         try {
-            User user = userRepository.findByEmail(request.getEmail())
-                    .orElseThrow(() -> new RuntimeException("Invalid email or password"));
-
-            if (!user.isVerified()) {
-                // Log failed login attempt
-                auditLogService.logAction(
-                        user.getId(),
-                        "LOGIN",
-                        "USER",
-                        user.getId(),
-                        "Failed login attempt: Email not verified",
-                        Map.of("email", request.getEmail(), "reason", "Email not verified"),
-                        null,
-                        null,
-                        "FAILURE",
-                        "Email not verified");
-                throw new RuntimeException("Please verify your email first");
-            }
-
-            if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-                // Log failed login attempt
-                auditLogService.logAction(
-                        user.getId(),
-                        "LOGIN",
-                        "USER",
-                        user.getId(),
-                        "Failed login attempt: Invalid password",
-                        Map.of("email", request.getEmail(), "reason", "Invalid password"),
-                        null,
-                        null,
-                        "FAILURE",
-                        "Invalid password");
-                throw new RuntimeException("Invalid email or password");
-            }
-
-            if (!user.isActive()) {
-                // Log failed login attempt
-                auditLogService.logAction(
-                        user.getId(),
-                        "LOGIN",
-                        "USER",
-                        user.getId(),
-                        "Failed login attempt: Account deactivated",
-                        Map.of("email", request.getEmail(), "reason", "Account deactivated"),
-                        null,
-                        null,
-                        "FAILURE",
-                        "Account deactivated");
-                throw new RuntimeException("Account is deactivated");
-            }
-
-            if (user.isMfaEnabled()) {
-                byte[] id = new byte[32];
-                random.nextBytes(id);
-                MfaChallenge challenge = challenges.save(new MfaChallenge(
-                        Base64.getUrlEncoder().withoutPadding().encodeToString(id), user.getId(), Instant.now()));
-                AuthResponse next = new AuthResponse();
-                next.setMfaChallenge(challenge.getId());
-                return next;
-            }
-            return signedIn(user);
+            attempts.count("login", who, 10);
         } catch (RuntimeException e) {
-            // If user not found, log with null userId
-            if (e.getMessage().equals("Invalid email or password")) {
-                auditLogService.logAction(
-                        "UNKNOWN",
-                        "LOGIN",
-                        "USER",
-                        null,
-                        "Failed login attempt: User not found",
-                        Map.of("email", request.getEmail(), "reason", "User not found"),
-                        null,
-                        null,
-                        "FAILURE",
-                        "User not found");
-            }
+            failed(user, email, "Too many tries");
             throw e;
         }
+        if (user == null) {
+            failed(null, email, "No account with this email");
+            throw new RuntimeException("Invalid email or password");
+        }
+        if (!user.isVerified()) {
+            failed(user, email, "Email not verified");
+            throw new RuntimeException("Please verify your email first");
+        }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            failed(user, email, "Wrong password");
+            throw new RuntimeException("Invalid email or password");
+        }
+        attempts.forgive("login", who); // only wrong passwords use up tries
+        if (!user.isActive()) {
+            failed(user, email, "Account deactivated");
+            throw new RuntimeException("Account is deactivated");
+        }
+
+        if (user.isMfaEnabled()) {
+            byte[] id = new byte[32];
+            random.nextBytes(id);
+            MfaChallenge challenge = challenges.save(new MfaChallenge(
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(id), user.getId(), Instant.now()));
+            AuthResponse next = new AuthResponse();
+            next.setMfaChallenge(challenge.getId());
+            return next;
+        }
+        return signedIn(user);
+    }
+
+    /** Puts a failed sign-in in the audit log and on the Security page. */
+    private void failed(User user, String email, String reason) {
+        auditLogService.logAction(user != null ? user.getId() : "UNKNOWN", "LOGIN", "USER",
+                user != null ? user.getId() : null, "Failed sign-in for " + email + ": " + reason,
+                Map.of("email", email, "reason", reason), null, null, "FAILURE", reason);
+        security.signInFailed(user, email, reason);
     }
 
     /** The second step of signing in: a code from the authenticator app, or a recovery code. */
@@ -276,10 +247,7 @@ public class AuthService {
                 mfaService.requireCode(user, code);
             }
         } catch (RuntimeException e) {
-            auditLogService.logAction(user.getId(), "LOGIN", "USER", user.getId(),
-                    "Failed login attempt: Wrong two-step code",
-                    Map.of("email", user.getEmail(), "reason", "Wrong two-step code"), null, null,
-                    "FAILURE", "Wrong two-step code");
+            failed(user, user.getEmail(), "Wrong two-step code");
             throw e;
         }
         challenges.delete(challenge);
@@ -301,6 +269,7 @@ public class AuthService {
                 Map.of("email", user.getEmail(), "role", user.getRole().toString()),
                 null,
                 null);
+        security.signedIn(user);
 
         return new AuthResponse(token, user.getId(), user.getName(), user.getEmail(),
                 user.getRole(), user.getDepartment());

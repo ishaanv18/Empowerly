@@ -18,16 +18,16 @@ export function Security() {
   const s = stats.data
   return (
     <>
-      <PageHead title="Security" />
-      {s && <dl className="figures">{[[s.activeAlerts, 'new alerts'], [s.criticalAlerts, 'critical'], [s.unusualLogins, 'unusual sign-ins'], [s.totalSessions, 'recorded actions']].map(([v, l]) => <div key={l}><dt>{v}</dt><dd>{l}</dd></div>)}</dl>}
+      <PageHead title="Security"><Button small kind="quiet" onClick={() => { data.reload(); stats.reload() }}>Refresh</Button></PageHead>
+      {s && <dl className="figures">{[[s.activeAlerts, 'new alerts'], [s.criticalAlerts, 'critical'], [s.failedLogins ?? 0, 'failed sign-ins, 24 hours'], [s.unusualLogins, 'unusual sign-ins']].map(([v, l]) => <div key={l}><dt>{v}</dt><dd>{l}</dd></div>)}</dl>}
       <Tabs value={tab} onChange={setTab} options={[['alerts', 'Alerts', s?.activeAlerts], ['logins', 'Sign-ins'], ['sessions', 'Sessions']]} />
-      <Load of={data} empty={<Empty title="Nothing recorded">{tab === 'logins' ? 'Sign-ins and failed attempts also appear in the audit log.' : 'Anything unusual will show up here.'}</Empty>}>
+      <Load of={data} empty={<Empty title="Nothing recorded">{tab === 'alerts' ? 'Three failed sign-ins in 10 minutes, or a sign-in late at night, will show up here.' : 'New activity will show up here. Older sign-ins are in the audit log.'}</Empty>}>
         {(l) => tab === 'alerts' ? (
           <ul className="notes">{l.map((a) => (
             <li key={a.id} className="note"><header><strong>{words(a.alertType)}</strong><span className="actions"><Status value={a.severity} /><Status value={a.status} /></span></header><p>{a.description}</p><p>{a.userName || 'Unknown'}, {dateTime(a.detectedAt)}</p>{a.resolution && <div className="replies"><p>{a.resolution}</p></div>}
               {a.status !== 'RESOLVED' && <div className="actions">{a.status === 'NEW' && <Button small kind="quiet" busy={busy === a.id} onClick={async () => swap(await run(a.id, () => api.security.review(a.id), 'Marked reviewed.'))}>Mark reviewed</Button>}<Button small onClick={() => resolve(a)}>Resolve</Button></div>}</li>
           ))}</ul>
-        ) : tab === 'logins' ? <Table head={['When', 'Email', 'Result', 'Address', 'Flag']} rows={l.map((x) => ({ key: x.id, cells: [dateTime(x.loginTime), x.email, <Status value={x.success ? 'SUCCESS' : 'FAILURE'} />, x.ipAddress || '–', x.unusualReason || '–'] }))} />
+        ) : tab === 'logins' ? <Table head={['When', 'Email', 'Result', 'Address', 'Note']} rows={l.map((x) => ({ key: x.id, cells: [dateTime(x.loginTime), x.email, <Status value={x.success ? 'SUCCESS' : 'FAILURE'} />, x.ipAddress || '–', x.failureReason || x.unusualReason || '–'] }))} />
           : <Table head={['When', 'Person', 'Action', 'Area', 'Address']} rows={l.map((x) => ({ key: x.id, cells: [dateTime(x.timestamp), x.userName || '–', words(x.action), words(x.actionType), x.ipAddress || '–'] }))} />}
       </Load>
       {confirm}
@@ -35,8 +35,8 @@ export function Security() {
   )
 }
 
-const ACTIONS = ['LOGIN', 'LEAVE_DAYS_UPDATE', 'LEAVE_RECOUNT', 'REGISTER', 'OTP_VERIFY', 'CHECK_IN', 'CHECK_OUT', 'CORRECTION_REQUEST', 'CORRECTION_APPROVE', 'CORRECTION_REJECT', 'CORRECTION_CANCEL', 'LEAVE_APPLY', 'LEAVE_APPROVE', 'LEAVE_REJECT', 'LEAVE_CANCEL', 'CALENDAR_UPDATE', 'PAYROLL_CREATE', 'PAYROLL_GENERATE', 'PAYROLL_SUBMIT', 'PAYROLL_APPROVE', 'PAYROLL_REJECT', 'SALARY_UPDATE', 'CYCLE_CREATE', 'CYCLE_PUBLISH', 'CYCLE_CLOSE', 'REVIEW_SUBMIT', 'REVIEW_EVALUATE', 'REVIEW_APPROVE', 'MEETING_CREATE', 'MEETING_JOIN', 'MEETING_END']
-const AREAS = ['USER', 'ATTENDANCE', 'LEAVE', 'WORK_CALENDAR', 'PAYROLL', 'PAYROLL_ENTRY', 'SALARY_STRUCTURE', 'REVIEW_CYCLE', 'PERFORMANCE_REVIEW', 'MEETING', 'SECURITY_ALERT']
+const ACTIONS = ['LOGIN', 'LOGOUT', 'CREATE', 'UPDATE', 'DELETE', 'ALERT_GENERATE', 'ALERT_REVIEW', 'ALERT_RESOLVE', 'LEAVE_DAYS_UPDATE', 'LEAVE_RECOUNT', 'REGISTER', 'OTP_VERIFY', 'CHECK_IN', 'CHECK_OUT', 'CORRECTION_REQUEST', 'CORRECTION_APPROVE', 'CORRECTION_REJECT', 'CORRECTION_CANCEL', 'LEAVE_APPLY', 'LEAVE_APPROVE', 'LEAVE_REJECT', 'LEAVE_CANCEL', 'CALENDAR_UPDATE', 'PAYROLL_CREATE', 'PAYROLL_GENERATE', 'PAYROLL_UPDATE_ENTRY', 'PAYROLL_SUBMIT', 'PAYROLL_APPROVE', 'PAYROLL_REJECT', 'SALARY_UPDATE', 'CYCLE_CREATE', 'CYCLE_PUBLISH', 'CYCLE_CLOSE', 'CYCLE_REOPEN', 'CYCLE_EXTEND', 'REVIEW_SUBMIT', 'REVIEW_EVALUATE', 'REVIEW_APPROVE', 'REVIEW_REJECT', 'DOCUMENT_GENERATE', 'DOCUMENT_DELETE', 'DOCUMENT_DELETE_ALL', 'MEETING_CREATE', 'MEETING_JOIN', 'MEETING_LEAVE', 'MEETING_END']
+const AREAS = ['USER', 'ATTENDANCE', 'LEAVE', 'WORK_CALENDAR', 'PAYROLL', 'PAYROLL_ENTRY', 'SALARY_STRUCTURE', 'REVIEW_CYCLE', 'PERFORMANCE_REVIEW', 'MEETING', 'DOCUMENT', 'SECURITY_ALERT']
 export function AuditLog() {
   const [f, setF] = useState({ action: '', entityType: '', status: '', search: '' })
   const [q, setQ] = useState('')

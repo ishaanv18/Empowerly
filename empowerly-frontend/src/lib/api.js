@@ -253,6 +253,7 @@ export const api = {
     resolve: (id, resolution) => put(`/security/alerts/${id}/resolve`, { resolution }),
     logins: () => get('/security/login-attempts'),
     sessions: () => get('/security/sessions'),
+    signedOut: () => post('/security/sign-out'),
   },
   assistant: {
     ask: (message) => post('/chatbot/ask', { message }),

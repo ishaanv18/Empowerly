@@ -25,22 +25,12 @@ public class SecurityController {
 
     // ==================== SESSION RECORDING ====================
 
-    @PostMapping("/session")
+    /** Everything is read from the request itself, so nobody can write a false record. */
+    @PostMapping("/sign-out")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<SessionRecord> recordSession(
-            @RequestBody Map<String, Object> request,
-            Authentication authentication) {
-        String userId = authentication.getName();
-        String action = (String) request.get("action");
-        String actionType = (String) request.get("actionType");
-        String ipAddress = (String) request.get("ipAddress");
-        String userAgent = (String) request.get("userAgent");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> metadata = (Map<String, Object>) request.getOrDefault("metadata", Map.of());
-
-        SessionRecord record = securityMonitoringService.recordSession(
-                userId, action, actionType, ipAddress, userAgent, metadata);
-        return ResponseEntity.ok(record);
+    public ResponseEntity<Void> signedOut(Authentication authentication) {
+        securityMonitoringService.signedOut(authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/sessions")
@@ -110,7 +100,7 @@ public class SecurityController {
             Authentication authentication) {
         String adminId = authentication.getName();
         SecurityAlert alert = securityMonitoringService.reviewAlert(id, adminId);
-        return ResponseEntity.ok(alert);
+        return alert == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(alert);
     }
 
     @PutMapping("/alerts/{id}/resolve")
@@ -122,7 +112,7 @@ public class SecurityController {
         String adminId = authentication.getName();
         String resolution = request.get("resolution");
         SecurityAlert alert = securityMonitoringService.resolveAlert(id, adminId, resolution);
-        return ResponseEntity.ok(alert);
+        return alert == null ? ResponseEntity.notFound().build() : ResponseEntity.ok(alert);
     }
 
     // ==================== STATISTICS ====================
