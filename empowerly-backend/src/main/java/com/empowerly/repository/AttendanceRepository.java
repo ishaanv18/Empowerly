@@ -26,6 +26,9 @@ public interface AttendanceRepository extends MongoRepository<Attendance, String
 
     List<Attendance> findByStatus(String status);
 
+    /** Everyone's days. Both ends are left out. */
+    List<Attendance> findByDateBetween(LocalDate after, LocalDate before);
+
     /** Both ends are left out. Skips loading the person again for every row. */
     @Query(fields = "{ 'user': 0 }")
     List<Attendance> findDaysByUserAndDateBetween(User user, LocalDate after, LocalDate before);

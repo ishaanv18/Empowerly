@@ -447,52 +447,20 @@ public class PayrollService {
         return payrollRepository.save(payroll);
     }
 
-    /**
-     * Gives each working day of the month one result: on leave, present, half day or missing. Leave comes first,
-     * because approving it also writes attendance rows. Missing days are only shown to HR: they never change pay.
-     */
+    /** Missing days are only shown to HR: they never change pay. */
     private void countDays(PayrollEntry entry, User employee, YearMonth month, List<LocalDate> workingDays) {
-        List<Leave> leaves = leaveRepository.findDatesByEmployeeAndStatus(employee, Leave.LeaveStatus.APPROVED);
-        List<Attendance> records = attendanceRepository
-                .findDaysByUserAndDateBetween(employee, month.atDay(1).minusDays(1), month.plusMonths(1).atDay(1)).stream()
-                .filter(a -> !"LEAVE".equals(a.getStatus()))
-                .toList();
-        Map<LocalDate, Attendance> byDay = records.stream()
-                .collect(Collectors.toMap(Attendance::getDate, a -> a, (first, second) -> first));
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
-
-        int present = 0, half = 0, paid = 0, unpaid = 0, missing = 0;
-        for (LocalDate day : workingDays) {
-            Optional<Leave> leave = leaves.stream()
-                    .filter(l -> !day.isBefore(l.getStartDate()) && !day.isAfter(l.getEndDate())).findFirst();
-            Attendance record = byDay.get(day);
-            if (leave.isPresent()) {
-                if (Boolean.TRUE.equals(leave.get().getIsUnpaid())) {
-                    unpaid++;
-                } else {
-                    paid++;
-                }
-            } else if (record != null) {
-                if ("HALF_DAY".equals(record.getAttendanceStatus())) {
-                    half++;
-                } else {
-                    present++;
-                }
-            } else if (day.isBefore(today)) {
-                missing++;
-            }
-        }
-        long overtime = records.stream()
-                .filter(a -> !Boolean.TRUE.equals(a.getAutoClosed()) && a.getOvertimeMinutes() != null)
-                .mapToLong(Attendance::getOvertimeMinutes).sum();
-
-        entry.setWorkingDays(workingDays.size());
-        entry.setPresentDays(present);
-        entry.setHalfDays(half);
-        entry.setPaidLeaves(paid);
-        entry.setUnpaidLeaves(unpaid);
-        entry.setMissingDays(missing);
-        entry.setOvertimeHours(Math.round(overtime / 6.0) / 10.0);
+        DayCount days = DayCount.of(
+                leaveRepository.findDatesByEmployeeAndStatus(employee, Leave.LeaveStatus.APPROVED),
+                attendanceRepository.findDaysByUserAndDateBetween(employee, month.atDay(1).minusDays(1),
+                        month.plusMonths(1).atDay(1)),
+                workingDays, LocalDate.now(ZoneId.of("Asia/Kolkata")));
+        entry.setWorkingDays(days.working());
+        entry.setPresentDays(days.present());
+        entry.setHalfDays(days.halfDays());
+        entry.setPaidLeaves(days.paidLeave());
+        entry.setUnpaidLeaves(days.unpaidLeave());
+        entry.setMissingDays(days.missing());
+        entry.setOvertimeHours(days.overtimeHours());
     }
 
     private PayrollResponse convertToPayrollResponse(Payroll payroll) {

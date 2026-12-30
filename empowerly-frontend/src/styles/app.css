@@ -110,6 +110,7 @@ tr.click { cursor: pointer; } tr.click:hover td { background: var(--tint); }
 .crew li > div { display: grid; }
 .crew li > div span { color: var(--soft); }
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 14px; }
+.months { display: inline-flex; align-items: center; gap: 8px; }
 .figures { display: flex; flex-wrap: wrap; gap: 20px clamp(28px, 5vw, 64px); }
 .figures dt { font: 800 34px/1.15 var(--display); font-variant-numeric: tabular-nums; }
 .figures dt .status { font: 600 16px var(--body); padding: 6px 12px; }

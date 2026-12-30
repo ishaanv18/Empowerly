@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Monthly report, {{title}}</title><style>
+@page { size: A4 landscape; margin: 12mm 12mm 16mm 12mm;
+  @bottom-left { content: "Empowerly   Monthly report, {{title}}"; font-family: 'Noto Sans'; font-size: 8pt; color: #575a7d; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: 'Noto Sans'; font-size: 8pt; color: #575a7d; } }
+body { margin: 0; font-family: 'Noto Sans'; font-size: 8.5pt; line-height: 1.4; color: #14163a; }
+.top { background-color: #14163a; color: #ffffff; padding: 6mm 7mm; }
+.top .big { font-size: 20pt; font-weight: bold; line-height: 1.2; }
+.boxes { width: 100%; border-collapse: collapse; background-color: #fff3c4; margin-bottom: 5mm; }
+.boxes td { padding: 3mm 0 3mm 7mm; width: 16.6%; }
+.boxes strong { font-size: 13pt; }
+h2 { font-size: 12pt; margin: 5mm 0 1.5mm 0; }
+.rows { width: 100%; border-collapse: collapse; }
+.rows th { text-align: right; vertical-align: bottom; font-size: 8pt; color: #575a7d; padding: 1.2mm 1.5mm; border-bottom: 0.6mm solid #14163a; }
+.rows td { text-align: right; padding: 1.2mm 1.5mm; border-bottom: 0.25mm solid #d9d7e6; }
+.rows tr { page-break-inside: avoid; }
+.rows .l { text-align: left; }
+.rows .sum td { font-weight: bold; border-bottom: 0.6mm solid #14163a; }
+.end { margin-top: 5mm; color: #575a7d; }
+</style></head>
+<body>
+<div class="top"><div>Empowerly monthly report</div><div class="big">{{title}}</div></div>
+<table class="boxes"><tr>{{boxes}}</tr></table>
+<h2>Departments</h2>
+<table class="rows"><thead><tr><th class="l">Department</th><th class="l">People</th>{{heads}}</tr></thead><tbody>{{departments}}</tbody></table>
+<h2>People</h2>
+<table class="rows"><thead><tr><th class="l">Name</th><th class="l">Department</th>{{heads}}</tr></thead><tbody>{{people}}</tbody></table>
+<div class="end">Pay: {{payNote}} {{daysNote}} Made on {{date}}. This report shows pay, so share it only with people who should see it.</div>
+</body></html>

@@ -206,6 +206,10 @@ export const api = {
     structures: () => get('/payroll/salary-structures'),
     saveStructure: (b) => post('/payroll/salary-structure', b),
   },
+  reports: {
+    month: (year, month) => get(`/reports/${year}/${month}`),
+    file: (year, month, kind) => request('GET', `/reports/${year}/${month}/${kind}`, { blob: true }),
+  },
   reviews: {
     cycles: () => get('/reviews/cycles'),
     createCycle: (b) => post('/reviews/cycles', b),

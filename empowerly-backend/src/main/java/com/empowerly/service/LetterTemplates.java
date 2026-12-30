@@ -79,6 +79,7 @@ public class LetterTemplates {
     private final String offerPage = read("letters/offer.html");
     private final String appointmentPage = read("letters/appointment.html");
     private final String payslipPage = read("letters/payslip.html");
+    private final String reportPage = read("letters/report.html");
     private final String style = read("letters/style.css");
     private final String offerBand = picture("letters/offer.png");
     private final String appointmentBand = picture("letters/appointment.png");
@@ -137,7 +138,44 @@ public class LetterTemplates {
         return pdf(payslipPage, slots);
     }
 
-    private static String department(User.Department d) {
+    public byte[] report(ReportService.Report r, LocalDate made) {
+        DayCount all = r.total().days();
+        Map<String, String> slots = new HashMap<>();
+        slots.put("title", ReportService.title(r));
+        slots.put("date", DAY.format(made));
+        slots.put("payNote", text(ReportService.payNote(r)));
+        slots.put("daysNote", ReportService.DAYS_NOTE);
+        slots.put("boxes", box("People", r.total().people())
+                + box("Attendance", all.attendance() == null ? "–" : all.attendance() + "%")
+                + box("Days of leave", all.paidLeave() + all.unpaidLeave()) + box("Days with no record", all.missing())
+                + box("Overtime hours", all.overtimeHours())
+                + box("Net pay", r.total().pay() == null ? "–" : "₹" + rupees(Math.round(r.total().pay().net()))));
+        slots.put("heads", List.of("Working days", "Present", "Half days", "Late", "Paid leave", "Unpaid leave",
+                "No record", "Hours", "Overtime", "Gross pay", "Deductions", "Net pay").stream()
+                .map(h -> "<th>" + h + "</th>").collect(Collectors.joining()));
+        slots.put("departments", r.departments().stream()
+                .map(g -> row("", ReportService.department(g.department()), g.people(), g.days(), g.pay()))
+                .collect(Collectors.joining()) + row(" class=\"sum\"", "Total", r.total().people(), all, r.total().pay()));
+        slots.put("people", r.people().stream()
+                .map(l -> row("", l.name(), ReportService.department(l.department()), l.days(), l.pay()))
+                .collect(Collectors.joining()) + row(" class=\"sum\"", "Total", "", all, r.total().pay()));
+        return pdf(reportPage, slots);
+    }
+
+    private static String box(String label, Object value) {
+        return "<td>" + label + "<br><strong>" + value + "</strong></td>";
+    }
+
+    private static String row(String kind, String first, Object second, DayCount d, ReportService.Pay p) {
+        List<Object> cells = new ArrayList<>(d == null ? java.util.Collections.nCopies(9, "–")
+                : List.of(d.working(), d.present(), d.halfDays(), d.late(), d.paidLeave(), d.unpaidLeave(), d.missing(),
+                        d.hours(), d.overtimeHours()));
+        cells.addAll(p == null ? List.of("–", "–", "–") : List.of(money(p.gross()), money(p.deductions()), money(p.net())));
+        return "<tr" + kind + "><td class=\"l\">" + text(first) + "</td><td class=\"l\">" + second + "</td>"
+                + cells.stream().map(c -> "<td>" + c + "</td>").collect(Collectors.joining()) + "</tr>";
+    }
+
+    static String department(User.Department d) {
         return switch (d.name()) {
             case "HR" -> "HR";
             case "DEVOPS" -> "DevOps";

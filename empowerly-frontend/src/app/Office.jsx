@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Banknote, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
+  Banknote, BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
 } from 'lucide-react'
 import '../styles/app.css'
 import { useAuth, useTheme } from '../lib/providers'
@@ -28,6 +28,7 @@ import { FeedbackInbox, MyFeedback } from './pages/Feedback'
 import { ContactMessages, People } from './pages/People'
 import Documents from './pages/Documents'
 import Calendar from './pages/Calendar'
+import Reports from './pages/Reports'
 import Team from './pages/Team'
 import TeamCalendar from './pages/TeamCalendar'
 import { BellButton, useBell } from './Bell'
@@ -59,6 +60,7 @@ const ROOMS = [
     ['leave-requests', 'Leave requests', CalendarDays, LeaveRequests, STAFF],
     ['calendar', 'Work calendar', CalendarCheck, Calendar, STAFF],
     ['payroll', 'Payroll', Banknote, PayrollRuns, STAFF],
+    ['reports', 'Reports', BarChart3, Reports, STAFF],
     ['salaries', 'Salaries', Wallet, Salaries, ['HR']],
     ['review-cycles', 'Review cycles', ClipboardCheck, ReviewCycles, STAFF],
     ['documents', 'Letters', FileText, Documents, STAFF],

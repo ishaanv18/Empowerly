@@ -89,6 +89,7 @@ public class DatabaseRules {
         fast(Message.class, "receiverId", "isRead");
         fast(Attendance.class, "user", "checkInTime");
         fast(Attendance.class, "checkInTime");
+        fast(Attendance.class, "date");
         fast(Leave.class, "employee", "createdAt");
         fast(Leave.class, "status", "createdAt");
         fast(LeaveBalance.class, "user", "year");

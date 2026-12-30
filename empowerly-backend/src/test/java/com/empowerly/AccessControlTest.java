@@ -54,6 +54,7 @@ class AccessControlTest {
     @MockBean EmailService email;
     @MockBean AuditLogService audit;
     @MockBean PayrollService payroll;
+    @MockBean com.empowerly.service.ReportService reports;
     @MockBean WorkCalendarService calendar;
     @MockBean AttendanceCorrectionService corrections;
     @MockBean TeamService team;
@@ -98,6 +99,7 @@ class AccessControlTest {
             "POST,/api/attendance/corrections/x/approve,HR", "POST,/api/attendance/corrections/x/reject,HR",
             "GET,/api/leave/all,HR", "GET,/api/leave/pending,HR",
             "POST,/api/leave/approve/x,HR", "POST,/api/leave/reject/x,HR",
+            "GET,/api/reports/2026/11,HR", "GET,/api/reports/2026/11/excel,HR", "GET,/api/reports/2026/11/pdf,HR",
             "GET,/api/payroll,HR", "POST,/api/payroll,HR", "GET,/api/payroll/x,HR", "DELETE,/api/payroll/x,HR",
             "GET,/api/payroll/x/entries,HR", "POST,/api/payroll/x/generate,HR", "POST,/api/payroll/x/submit,HR",
             "PUT,/api/payroll/entry/x,HR", "POST,/api/payroll/salary-structure,HR",
