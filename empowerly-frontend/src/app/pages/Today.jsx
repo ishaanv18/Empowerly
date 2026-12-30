@@ -48,6 +48,7 @@ export default function Today() {
         <DayLine record={rec} />
       </section>
       {user.role !== 'EMPLOYEE' ? <Desk role={user.role} /> : <TeamDesk />}
+      <News />
       <div className="cols">
         <Panel title="Leave left this year" action={<Link to="/app/leave">Apply for leave</Link>}>
           <Load of={balance}>{(b) => <LeaveSquares b={b} />}</Load>
@@ -70,6 +71,20 @@ export default function Today() {
         </Panel>
       </div>
     </>
+  )
+}
+
+/** Announcements from the past week, the newest two. */
+function News() {
+  const all = useApi(() => api.announcements.all())
+  const recent = (all.data || []).filter((a) => Date.now() - parse(a.createdAt) < 7 * 864e5).slice(0, 2)
+  if (!recent.length) return null
+  return (
+    <Panel title="Announcements" action={<Link to="/app/announcements">All announcements</Link>}>
+      <ul className="list news-strip">
+        {recent.map((a) => <li key={a.id}><Link to={`/app/announcements?show=${a.id}`}><strong>{a.title}</strong><p>{a.text}</p><span>{a.authorName}, {dateTime(a.createdAt)}</span></Link></li>)}
+      </ul>
+    </Panel>
   )
 }
 

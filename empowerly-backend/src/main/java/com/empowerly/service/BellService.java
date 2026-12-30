@@ -55,6 +55,11 @@ public class BellService {
         }
     }
 
+    /** For something that was taken back. */
+    public void forget(String link) {
+        notifications.deleteByLink(link);
+    }
+
     @Scheduled(cron = "0 30 3 * * *")
     public void clearOld() {
         notifications.deleteByCreatedAtBefore(LocalDateTime.now().minusDays(DAYS_KEPT));

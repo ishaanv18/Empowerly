@@ -55,6 +55,7 @@ class AccessControlTest {
     @MockBean AuditLogService audit;
     @MockBean PayrollService payroll;
     @MockBean com.empowerly.service.ReportService reports;
+    @MockBean com.empowerly.service.AnnouncementService announcements;
     @MockBean WorkCalendarService calendar;
     @MockBean AttendanceCorrectionService corrections;
     @MockBean TeamService team;
@@ -99,6 +100,7 @@ class AccessControlTest {
             "POST,/api/attendance/corrections/x/approve,HR", "POST,/api/attendance/corrections/x/reject,HR",
             "GET,/api/leave/all,HR", "GET,/api/leave/pending,HR",
             "POST,/api/leave/approve/x,HR", "POST,/api/leave/reject/x,HR",
+            "POST,/api/announcements,HR", "DELETE,/api/announcements/x,HR",
             "GET,/api/reports/2026/11,HR", "GET,/api/reports/2026/11/excel,HR", "GET,/api/reports/2026/11/pdf,HR",
             "GET,/api/payroll,HR", "POST,/api/payroll,HR", "GET,/api/payroll/x,HR", "DELETE,/api/payroll/x,HR",
             "GET,/api/payroll/x/entries,HR", "POST,/api/payroll/x/generate,HR", "POST,/api/payroll/x/submit,HR",
@@ -128,7 +130,7 @@ class AccessControlTest {
     @ParameterizedTest
     @CsvSource({ "/api/reviews/cycles", "/api/payroll/payslips/my", "/api/users/EMPLOYEE", "/api/leave/my-leaves", "/api/leave/days",
             "/api/team", "/api/team/leaves", "/api/team/corrections",
-            "/api/team/calendar?year=2027&month=1", "/api/notifications" })
+            "/api/team/calendar?year=2027&month=1", "/api/announcements", "/api/notifications" })
     void employeesKeepTheirOwnPages(String path) throws Exception {
         mvc.perform(as("EMPLOYEE", "GET", path)).andExpect(status().isOk());
     }

@@ -14,6 +14,8 @@ public interface NotificationRepository extends MongoRepository<Notification, St
 
     long countByUserIdAndReadFalse(String userId);
 
+    void deleteByLink(String link);
+
     void deleteByUserId(String userId);
 
     void deleteByCreatedAtBefore(LocalDateTime time);

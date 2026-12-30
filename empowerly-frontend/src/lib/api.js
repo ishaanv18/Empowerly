@@ -173,6 +173,11 @@ export const api = {
     approve: (id, remarks) => post(`/leave/approve/${id}`, { remarks }),
     reject: (id, remarks) => post(`/leave/reject/${id}`, { remarks }),
   },
+  announcements: {
+    all: () => get('/announcements'),
+    post: (b) => post('/announcements', b),
+    remove: (id) => del(`/announcements/${id}`),
+  },
   bell: { view: () => get('/notifications'), read: (upTo) => post('/notifications/read', { upTo }) },
   team: {
     view: () => get('/team'),

@@ -29,7 +29,7 @@ export function useBell(userId) {
             </li>
           ))}
         </ul>
-      ) : <Empty title="Nothing yet">Requests, answers, payslips and meeting invites show up here.</Empty>}
+      ) : <Empty title="Nothing yet">Announcements, requests, answers, payslips and meeting invites show up here.</Empty>}
     </Modal>
   )
   return { unread: bell.data?.unread || 0, open, list }

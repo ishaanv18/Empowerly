@@ -2,6 +2,7 @@
 FACTS FOR HR AND ADMINS, under Manage in the menu
 People: see everyone. Choose each person's **Manager**, who can then answer that person's leave and corrections. Only admins can change roles, remove accounts, or press **Reset two-step** for someone who lost their phone.
 Team attendance: filter by day, department or person, and **Export CSV**. Under **Corrections**, **Approve** or **Decline** requests to fix a day. Nobody can answer their own. If that month's payroll draft is already filled, use **Fill again** afterwards.
+Announcements (under Together): press **New announcement**, write a title and message, choose everyone or one department, then **Post**. People get it behind the bell, not by email. It can't be edited; **Delete** removes it for everyone, also from behind the bell.
 Leave requests: **Approve**, or **Decline** with a reason.
 Salaries (menu shown to HR): set each person's salary. Only people with a salary set are included in payroll.
 Work calendar: HR and admins set the weekly days off (**Save days off**) and add holidays (**Add holiday**). **Yearly leave** there sets the casual, sick and paid days everyone gets this year and next. If older approved leave was counted in the wrong year, it is listed there too, with a button to correct each one. Payroll and leave use it to count working days.
