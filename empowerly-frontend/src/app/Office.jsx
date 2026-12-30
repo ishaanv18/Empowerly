@@ -5,7 +5,7 @@ import {
   Banknote, BarChart3, BookOpen, Building2, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, Newspaper, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
 } from 'lucide-react'
 import '../styles/app.css'
-import { useAuth, useTheme } from '../lib/providers'
+import { useAuth, useTheme, useToast } from '../lib/providers'
 import { useApi } from '../lib/useApi'
 import { api } from '../lib/api'
 import { words } from '../lib/format'
@@ -78,6 +78,8 @@ const ROOMS = [
 export default function Office() {
   const { user, signOut } = useAuth()
   const { theme, toggle } = useTheme()
+  const toast = useToast()
+  const [leaving, setLeaving] = useState(false)
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
   const unread = useApi(() => api.chat.unread(), [user.id], { every: 20000 })
@@ -90,6 +92,15 @@ export default function Office() {
   const team = useApi(() => api.team.view(), [user.id, pathname === '/app'])
   const hasTeam = team.data?.members?.length > 0
   const groups = useMemo(() => ROOMS.map(([g, items]) => [g, items.filter((i) => i[4].includes(user.role))]).filter(([, i]) => i.length), [user.role])
+  // Signing out doesn't check anyone out, so say it. A slow server never holds up signing out.
+  const leave = async () => {
+    setLeaving(true)
+    const rec = await Promise.race([api.attendance.today().catch(() => null), new Promise((r) => setTimeout(r, 1500))])
+    api.security.signedOut().catch(() => {})
+    signOut()
+    if (rec?.status === 'CHECKED_IN') toast('You’re signed out, but still checked in. Sign in and press Check out when your work day ends.', 'long')
+    else toast('You’re signed out. See you soon.')
+  }
   // Meetings fill the screen, so the room sits outside the shell.
   if (/^\/app\/room\//.test(pathname))
     return <div className="app night"><Routes><Route path="room/:link" element={<MeetingRoom />} /></Routes></div>
@@ -126,7 +137,7 @@ export default function Office() {
           <Avatar name={user.name} />
           <div><strong>{user.name}</strong><span>{words(user.role)}, {words(user.department)}</span></div>
           <button type="button" className="icon-btn" onClick={toggle} aria-label={theme === 'day' ? 'Switch to night' : 'Switch to day'}>{theme === 'day' ? <Moon size={18} /> : <Sun size={18} />}</button>
-          <button type="button" className="icon-btn" onClick={() => { api.security.signedOut().catch(() => {}); signOut() }} aria-label="Sign out"><LogOut size={18} /></button>
+          <button type="button" className="icon-btn" disabled={leaving} onClick={leave} aria-label="Sign out"><LogOut size={18} /></button>
         </div>
       </aside>
       <main id="room">

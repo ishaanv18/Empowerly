@@ -20,7 +20,7 @@ export function Providers({ children }) {
   const toast = useCallback((text, kind = 'ok') => {
     const id = ++n.current
     setToasts((t) => [...t.slice(-2), { id, text, kind }])
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'bad' ? 7000 : 4000)
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), kind === 'ok' ? 4000 : 7000)
   }, [])
 
   const signIn = useCallback((res) => {
