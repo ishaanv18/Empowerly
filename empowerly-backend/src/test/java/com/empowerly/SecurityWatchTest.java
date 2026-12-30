@@ -63,7 +63,7 @@ class SecurityWatchTest {
     void setUp() {
         me = person("me", User.Role.EMPLOYEE);
         hr = person("hr", User.Role.HR);
-        when(logins.save(any())).thenAnswer(i -> { LoginAttempt a = i.getArgument(0); if (!tries.contains(a)) tries.add(a); return a; });
+        when(logins.save(any())).thenAnswer(i -> { LoginAttempt a = i.getArgument(0); if (tries.stream().noneMatch(t -> t == a)) tries.add(a); return a; });
         when(logins.findByEmailAndSuccessFalseAndLoginTimeAfter(any(), any())).thenAnswer(i -> tries.stream()
                 .filter(a -> !a.isSuccess() && a.getEmail().equals(i.getArgument(0)) && a.getLoginTime().isAfter(i.getArgument(1))).toList());
         when(logins.findTop200ByOrderByLoginTimeDesc()).thenAnswer(i -> tries);
