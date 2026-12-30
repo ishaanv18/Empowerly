@@ -4,6 +4,7 @@ import com.empowerly.dto.LeaveDTO;
 import com.empowerly.model.AttendanceCorrection;
 import com.empowerly.service.AttendanceCorrectionService;
 import com.empowerly.service.LeaveService;
+import com.empowerly.service.OfficeService;
 import com.empowerly.service.TeamService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -23,10 +24,17 @@ public class TeamController {
     private final TeamService team;
     private final LeaveService leaves;
     private final AttendanceCorrectionService corrections;
+    private final OfficeService office;
 
     @GetMapping
     public TeamService.Team view(Authentication who) {
         return team.view(who.getName());
+    }
+
+    /** Who is in, away or in a call at this moment. */
+    @GetMapping("/office")
+    public List<OfficeService.Seat> office(Authentication who) {
+        return office.now(who.getName());
     }
 
     @GetMapping("/calendar")

@@ -181,6 +181,7 @@ export const api = {
   bell: { view: () => get('/notifications'), read: (upTo) => post('/notifications/read', { upTo }) },
   team: {
     view: () => get('/team'),
+    office: () => get('/team/office'),
     calendar: (year, month) => get('/team/calendar', { year, month }),
     leave: {
       all: () => get('/team/leaves'),

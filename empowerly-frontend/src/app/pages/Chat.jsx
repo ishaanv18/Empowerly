@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ArrowLeft, Plus, Send, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api'
 import { useApi } from '../../lib/useApi'
@@ -9,7 +10,7 @@ import { Avatar, Button, Empty, Load, Modal, useAction, useConfirm } from '../..
 export default function Chat() {
   const { user } = useAuth()
   const list = useApi(() => api.chat.conversations(), [], { every: 10000 })
-  const [who, setWho] = useState(null) // {id, name, conv}
+  const [who, setWho] = useState(useLocation().state?.who || null) // {id, name, dept, conv}; the office opens a chat this way
   const [find, setFind] = useState(false)
   const [run] = useAction()
   const [ask, confirm] = useConfirm()

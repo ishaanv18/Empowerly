@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
-  Banknote, BarChart3, BookOpen, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, Newspaper, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
+  Banknote, BarChart3, BookOpen, Building2, CalendarCheck, CalendarDays, CalendarRange, ClipboardCheck, Clock, FileText, Home, Inbox, KeyRound, LogOut, Mail, Megaphone, Menu, MessageCircle, MessageSquareText, Moon, Newspaper, ScrollText, ShieldAlert, Star, Sun, Users, Video, Wallet, X,
 } from 'lucide-react'
 import '../styles/app.css'
 import { useAuth, useTheme } from '../lib/providers'
@@ -29,6 +29,7 @@ import { ContactMessages, People } from './pages/People'
 import Documents from './pages/Documents'
 import Calendar from './pages/Calendar'
 import Announcements from './pages/Announcements'
+import LiveOffice from './pages/LiveOffice'
 import Reports from './pages/Reports'
 import Team from './pages/Team'
 import TeamCalendar from './pages/TeamCalendar'
@@ -50,6 +51,7 @@ const ROOMS = [
   ]],
   ['Together', [
     ['announcements', 'Announcements', Newspaper, Announcements, ALL],
+    ['office', 'The office', Building2, LiveOffice, ALL],
     ['team-calendar', 'Team calendar', CalendarRange, TeamCalendar, ALL],
     ['chat', 'Chat', MessageCircle, Chat, ALL],
     ['meetings', 'Meetings', Video, Meetings, ALL],
