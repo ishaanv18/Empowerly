@@ -173,7 +173,7 @@ class TeamTest {
     void theTeamPageShowsOnlyDirectReportsAndNoPrivateDetails() {
         when(users.findByManagerId("asha")).thenReturn(List.of(ben));
         Leave l1 = leaveOf(ben);
-        when(leaves.findByEmployeeOrderByCreatedAtDesc(ben)).thenReturn(List.of(l1));
+        when(leaves.findByEmployeeInOrderByCreatedAtDesc(List.of(ben))).thenReturn(List.of(l1));
         TeamService team = new TeamService(users, leaves, corrections);
         TeamService.Team view = team.view("asha");
         assertEquals("carl", view.manager());

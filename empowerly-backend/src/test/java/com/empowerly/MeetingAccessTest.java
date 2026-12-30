@@ -217,4 +217,29 @@ class MeetingAccessTest {
             dropped.complete(null);
         }
     }
+
+    @Autowired com.empowerly.repository.AttendanceRepository attendance;
+
+    @Test
+    void browsersRememberThePermissionForTwoHours() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options("/api/meetings")
+                .header("Origin", "https://app.example.com").header("Access-Control-Request-Method", "GET")
+                .header("Access-Control-Request-Headers", "authorization"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Access-Control-Max-Age", "7200"));
+    }
+
+    @Test
+    void realRepositoriesShareLinkedPeopleWithinACall() throws Exception {
+        List<String> attached = new ArrayList<>();
+        Object layer = attendance;
+        while (layer instanceof org.springframework.aop.framework.Advised proxy) {
+            for (var advisor : proxy.getAdvisors()) {
+                attached.add(advisor.getAdvice().getClass().getName());
+            }
+            layer = proxy.getTargetSource().getTarget();
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(1,
+                attached.stream().filter(n -> n.contains("LinkedRecords")).count(), attached.toString());
+    }
 }

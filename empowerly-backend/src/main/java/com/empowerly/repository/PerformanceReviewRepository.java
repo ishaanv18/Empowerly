@@ -14,6 +14,10 @@ public interface PerformanceReviewRepository extends MongoRepository<Performance
 
     List<PerformanceReview> findByCycleId(String cycleId);
 
+    /** Only what is needed to count them. */
+    @org.springframework.data.mongodb.repository.Query(value = "{ 'cycleId': { $in: ?0 } }", fields = "{ 'cycleId': 1, 'status': 1 }")
+    List<PerformanceReview> findStatusesByCycleIdIn(List<String> cycleIds);
+
     List<PerformanceReview> findByEmployeeId(String employeeId);
 
     List<PerformanceReview> findByCycleIdAndStatus(String cycleId, PerformanceReview.ReviewStatus status);

@@ -1,6 +1,18 @@
 package com.empowerly.config;
 
+import com.empowerly.model.Attendance;
+import com.empowerly.model.AttendanceCorrection;
+import com.empowerly.model.Leave;
+import com.empowerly.model.LeaveBalance;
 import com.empowerly.model.LoginAttempt;
+import com.empowerly.model.Meeting;
+import com.empowerly.model.MeetingParticipant;
+import com.empowerly.model.Message;
+import com.empowerly.model.Notification;
+import com.empowerly.model.PayrollEntry;
+import com.empowerly.model.Payslip;
+import com.empowerly.model.PerformanceReview;
+import com.empowerly.model.TokenUsage;
 import com.empowerly.model.SessionRecord;
 import com.empowerly.model.Conversation;
 import com.empowerly.model.MfaChallenge;
@@ -73,6 +85,35 @@ public class DatabaseRules {
                 new Index("timestamp", Sort.Direction.ASC).expire(SIGN_INS_KEPT)));
         add("fast chat lookup",
                 () -> mongo.indexOps(Conversation.class).ensureIndex(new Index("participantIds", Sort.Direction.ASC)));
+        fast(Message.class, "conversationId", "timestamp");
+        fast(Message.class, "receiverId", "isRead");
+        fast(Attendance.class, "user", "checkInTime");
+        fast(Attendance.class, "checkInTime");
+        fast(Leave.class, "employee", "createdAt");
+        fast(Leave.class, "status", "createdAt");
+        fast(LeaveBalance.class, "user", "year");
+        fast(Meeting.class, "hostId");
+        fast(Meeting.class, "participantIds");
+        fast(Meeting.class, "meetingLink");
+        fast(MeetingParticipant.class, "meetingId", "userId");
+        fast(MeetingParticipant.class, "userId");
+        fast(Notification.class, "userId", "createdAt");
+        fast(AttendanceCorrection.class, "userId", "createdAt");
+        fast(PerformanceReview.class, "cycleId", "employeeId");
+        fast(PayrollEntry.class, "payrollId");
+        fast(Payslip.class, "employeeId");
+        fast(TokenUsage.class, "user", "date");
+    }
+
+    /** Without an index the database reads every record to find a few. */
+    private void fast(Class<?> records, String... fields) {
+        add("fast lookup of " + records.getSimpleName() + " by " + String.join(" and ", fields), () -> {
+            Index index = new Index();
+            for (String field : fields) {
+                index.on(field, Sort.Direction.ASC);
+            }
+            mongo.indexOps(records).ensureIndex(index);
+        });
     }
 
     private int emailsUsedTwice() {

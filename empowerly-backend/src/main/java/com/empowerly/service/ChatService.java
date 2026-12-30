@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -76,10 +77,12 @@ public class ChatService {
         List<Conversation> conversations = conversationRepository
                 .findByParticipantIdsContainingOrderByLastMessageTimeDesc(userId);
 
+        Map<String, User> people = userRepository.byId(
+                conversations.stream().map(c -> c.getOtherParticipant(userId)).toList());
+
         return conversations.stream()
                 .map(conv -> {
-                    String otherUserId = conv.getOtherParticipant(userId);
-                    User otherUser = userRepository.findById(otherUserId).orElse(null);
+                    User otherUser = people.get(conv.getOtherParticipant(userId));
 
                     if (otherUser == null) {
                         return null;

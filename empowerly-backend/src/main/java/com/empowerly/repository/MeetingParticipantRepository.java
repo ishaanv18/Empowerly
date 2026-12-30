@@ -14,6 +14,8 @@ public interface MeetingParticipantRepository extends MongoRepository<MeetingPar
 
     List<MeetingParticipant> findByMeetingId(String meetingId);
 
+    List<MeetingParticipant> findByMeetingIdIn(List<String> meetingIds);
+
     List<MeetingParticipant> findByUserId(String userId);
 
     List<MeetingParticipant> findByUserIdAndStatus(String userId, ParticipantStatus status);

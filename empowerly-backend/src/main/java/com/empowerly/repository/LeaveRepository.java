@@ -16,6 +16,8 @@ public interface LeaveRepository extends MongoRepository<Leave, String> {
 
     List<Leave> findByEmployeeOrderByCreatedAtDesc(User employee);
 
+    List<Leave> findByEmployeeInOrderByCreatedAtDesc(List<User> employees);
+
     List<Leave> findByStatus(Leave.LeaveStatus status);
 
     /** Without the people, who would be loaded again for every row. */

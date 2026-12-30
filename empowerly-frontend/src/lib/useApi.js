@@ -1,25 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 
-/** Loads data, keeps the last good value while reloading, and ignores answers that arrive out of order. */
-export function useApi(fn, deps = [], { every } = {}) {
+/**
+ * Loads data, keeps the last good value while reloading, and ignores answers that arrive out of order.
+ * A page opened again starts with what it showed last. Pass `fresh` where old values would be a problem,
+ * such as a form that copies them.
+ */
+export function useApi(fn, deps = [], { every, fresh } = {}) {
   const [state, set] = useState({ data: null, error: null, loading: true })
   const run = useRef(0)
   const latest = useRef(fn)
   latest.current = fn
 
-  const reload = useCallback(async () => {
+  const load = useCallback(async (opening) => {
     const id = ++run.current
     try {
-      const data = await latest.current()
+      const answer = latest.current()
+      if (opening && answer?.seen !== undefined) set({ data: answer.seen, error: null, loading: false })
+      const data = await answer
       if (id === run.current) set({ data, error: null, loading: false })
     } catch (error) {
       if (id === run.current) set((s) => ({ data: s.data, error, loading: false }))
     }
   }, [])
+  const reload = useCallback(() => load(false), [load])
 
-  useEffect(() => {
+  // Before the browser paints, so remembered data never flashes a loading state first
+  useLayoutEffect(() => {
     set({ data: null, error: null, loading: true })
-    reload()
+    load(!fresh)
     const t = every && setInterval(() => !document.hidden && reload(), every)
     return () => {
       run.current++

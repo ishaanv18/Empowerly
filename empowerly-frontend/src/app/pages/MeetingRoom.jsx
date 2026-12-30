@@ -17,7 +17,7 @@ function Tile({ stream, name, muted, mirror, note, off }) {
 
 export default function MeetingRoom() {
   const { link } = useParams()
-  const meeting = useApi(() => api.meetings.byLink(link), [link])
+  const meeting = useApi(() => api.meetings.byLink(link), [link], { fresh: true })
   const [inside, setInside] = useState(false)
   const nav = useNavigate()
   return (

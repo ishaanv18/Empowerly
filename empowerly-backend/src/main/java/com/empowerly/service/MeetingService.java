@@ -16,8 +16,10 @@ import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 @RequiredArgsConstructor
@@ -81,9 +83,7 @@ public class MeetingService {
     public List<MeetingResponse> getUserMeetings(String userId) {
         List<Meeting> meetings = meetingRepository.findAllMeetingsByUser(userId);
 
-        return meetings.stream()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return convertToResponses(meetings);
     }
 
     public List<MeetingResponse> getUpcomingMeetings(String userId) {
@@ -93,10 +93,7 @@ public class MeetingService {
 
         hostMeetings.addAll(participantMeetings);
 
-        return hostMeetings.stream()
-                .distinct()
-                .map(this::convertToResponse)
-                .collect(Collectors.toList());
+        return convertToResponses(hostMeetings.stream().distinct().toList());
     }
 
     /** The host, anyone invited, and anyone who came in through the link. */
@@ -289,6 +286,27 @@ public class MeetingService {
     }
 
     private MeetingResponse convertToResponse(Meeting meeting) {
+        return convertToResponses(List.of(meeting)).get(0);
+    }
+
+    /** However many meetings there are, this takes one lookup for the guests and one for everyone's names. */
+    private List<MeetingResponse> convertToResponses(List<Meeting> meetings) {
+        if (meetings.isEmpty()) {
+            return List.of();
+        }
+        List<MeetingParticipant> guests = participantRepository
+                .findByMeetingIdIn(meetings.stream().map(Meeting::getId).toList());
+        Map<String, User> people = userRepository.byId(Stream.concat(
+                meetings.stream().map(Meeting::getHostId), guests.stream().map(MeetingParticipant::getUserId)).toList());
+        Map<String, List<MeetingParticipant>> byMeeting = guests.stream()
+                .collect(Collectors.groupingBy(MeetingParticipant::getMeetingId));
+        return meetings.stream()
+                .map(m -> convertToResponse(m, byMeeting.getOrDefault(m.getId(), List.of()), people))
+                .toList();
+    }
+
+    private static MeetingResponse convertToResponse(Meeting meeting, List<MeetingParticipant> participants,
+            Map<String, User> people) {
         MeetingResponse response = new MeetingResponse();
         response.setId(meeting.getId());
         response.setTitle(meeting.getTitle());
@@ -303,10 +321,9 @@ public class MeetingService {
         response.setEndedAt(meeting.getEndedAt());
 
         // Get host name
-        userRepository.findById(meeting.getHostId()).ifPresent(host -> response.setHostName(host.getName()));
+        Optional.ofNullable(people.get(meeting.getHostId())).ifPresent(host -> response.setHostName(host.getName()));
 
         // Get participants
-        List<MeetingParticipant> participants = participantRepository.findByMeetingId(meeting.getId());
         List<MeetingResponse.ParticipantInfo> participantInfos = participants.stream()
                 .map(p -> {
                     MeetingResponse.ParticipantInfo info = new MeetingResponse.ParticipantInfo();
@@ -314,7 +331,7 @@ public class MeetingService {
                     info.setStatus(p.getStatus().name());
                     info.setJoinedAt(p.getJoinedAt());
 
-                    userRepository.findById(p.getUserId()).ifPresent(user -> info.setUserName(user.getName()));
+                    Optional.ofNullable(people.get(p.getUserId())).ifPresent(user -> info.setUserName(user.getName()));
 
                     return info;
                 })

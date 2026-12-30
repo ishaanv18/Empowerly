@@ -40,7 +40,18 @@ async function reach(url, options) {
   }
 }
 
-async function request(method, path, { body, params, blob } = {}) {
+async function request(method, path, options) {
+  if (method === 'GET') return send(method, path, options)
+  // Any change can affect any list, so answers from before it, or on their way during it, are not shown again.
+  forget()
+  try {
+    return await send(method, path, options)
+  } finally {
+    forget()
+  }
+}
+
+async function send(method, path, { body, params, blob } = {}) {
   const session = readSession()
   const isPublic = path.startsWith('/auth/') || path === '/contact/submit'
   const query = new URLSearchParams(
@@ -81,7 +92,39 @@ async function request(method, path, { body, params, blob } = {}) {
   return data
 }
 
-const get = (p, params) => request('GET', p, { params })
+// The last answers, so a page someone returns to shows at once while useApi fetches it again.
+// Only in memory, for a few minutes, and never past a sign-out.
+const KEEP = 5 * 60 * 1000
+const TOGETHER = 50
+const seen = new Map()
+const asked = new Map()
+let owner
+let round = 0
+export function forget() {
+  seen.clear()
+  asked.clear()
+  round++
+}
+
+/** Parts of a page that ask for the same thing at the same moment share one request. */
+function get(path, params) {
+  const token = readSession()?.token
+  if (token !== owner) forget()
+  owner = token
+  const key = path + JSON.stringify(params || {})
+  const now = Date.now()
+  const same = asked.get(key)
+  if (same && now - same.at < TOGETHER) return same.answer
+  const mine = round
+  const answer = request('GET', path, { params }).then((data) => {
+    if (mine === round) seen.set(key, { data, at: Date.now() })
+    return data
+  })
+  const old = seen.get(key)
+  if (old && now - old.at < KEEP) answer.seen = old.data
+  asked.set(key, { answer, at: now })
+  return answer
+}
 const post = (p, body) => request('POST', p, { body })
 const put = (p, body, params) => request('PUT', p, { body, params })
 const del = (p, params) => request('DELETE', p, { params })

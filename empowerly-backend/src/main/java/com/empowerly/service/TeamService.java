@@ -79,8 +79,8 @@ public class TeamService {
     }
 
     public List<LeaveDTO> leaves(String managerId) {
-        return users.findByManagerId(managerId).stream()
-                .flatMap(p -> leaves.findByEmployeeOrderByCreatedAtDesc(p).stream())
+        List<User> people = users.findByManagerId(managerId);
+        return people.isEmpty() ? List.of() : leaves.findByEmployeeInOrderByCreatedAtDesc(people).stream()
                 .map((Leave l) -> LeaveDTO.fromLeave(l))
                 .toList();
     }

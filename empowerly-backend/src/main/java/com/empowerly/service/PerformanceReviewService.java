@@ -75,10 +75,7 @@ public class PerformanceReviewService {
     }
 
     public List<ReviewCycleResponse> getAllCycles() {
-        return reviewCycleRepository.findAllByOrderByCreatedAtDesc()
-                .stream()
-                .map(this::convertCycleToResponse)
-                .collect(Collectors.toList());
+        return convertCyclesToResponses(reviewCycleRepository.findAllByOrderByCreatedAtDesc());
     }
 
     public ReviewCycleResponse publishCycle(String cycleId) {
@@ -323,10 +320,7 @@ public class PerformanceReviewService {
     // ==================== HR EVALUATION ====================
 
     public List<PerformanceReviewResponse> getReviewsByCycle(String cycleId) {
-        return performanceReviewRepository.findByCycleId(cycleId)
-                .stream()
-                .map(this::convertReviewToResponse)
-                .collect(Collectors.toList());
+        return convertReviewsToResponses(performanceReviewRepository.findByCycleId(cycleId));
     }
 
     public PerformanceReviewResponse evaluateReview(String reviewId, HRReviewRequest request) {
@@ -413,10 +407,7 @@ public class PerformanceReviewService {
     // ==================== ADMIN ====================
 
     public List<PerformanceReviewResponse> getAllReviews() {
-        return performanceReviewRepository.findAll()
-                .stream()
-                .map(this::convertReviewToResponse)
-                .collect(Collectors.toList());
+        return convertReviewsToResponses(performanceReviewRepository.findAll());
     }
 
     // ==================== HELPER METHODS ====================
@@ -443,6 +434,29 @@ public class PerformanceReviewService {
     }
 
     private ReviewCycleResponse convertCycleToResponse(ReviewCycle cycle) {
+        return convertCyclesToResponses(List.of(cycle)).get(0);
+    }
+
+    /** One lookup for the names and one for the counts, however many cycles there are. */
+    private List<ReviewCycleResponse> convertCyclesToResponses(List<ReviewCycle> cycles) {
+        if (cycles.isEmpty()) {
+            return List.of();
+        }
+        Map<String, User> people = userRepository.byId(cycles.stream().map(ReviewCycle::getCreatedBy).toList());
+        Map<String, List<PerformanceReview>> reviews = performanceReviewRepository
+                .findStatusesByCycleIdIn(cycles.stream().map(ReviewCycle::getId).toList()).stream()
+                .collect(Collectors.groupingBy(PerformanceReview::getCycleId));
+        return cycles.stream()
+                .map(c -> convertCycleToResponse(c, reviews.getOrDefault(c.getId(), List.of()), people))
+                .toList();
+    }
+
+    private static int count(List<PerformanceReview> reviews, PerformanceReview.ReviewStatus status) {
+        return (int) reviews.stream().filter(r -> r.getStatus() == status).count();
+    }
+
+    private static ReviewCycleResponse convertCycleToResponse(ReviewCycle cycle, List<PerformanceReview> reviews,
+            Map<String, User> people) {
         ReviewCycleResponse response = new ReviewCycleResponse();
         response.setId(cycle.getId());
         response.setName(cycle.getName());
@@ -453,19 +467,34 @@ public class PerformanceReviewService {
         response.setCreatedAt(cycle.getCreatedAt());
 
         // Get creator name
-        userRepository.findById(cycle.getCreatedBy()).ifPresent(user -> response.setCreatedByName(user.getName()));
+        Optional.ofNullable(people.get(cycle.getCreatedBy())).ifPresent(user -> response.setCreatedByName(user.getName()));
 
         // Get statistics
-        response.setTotalReviews(performanceReviewRepository.countByCycleId(cycle.getId()).intValue());
-        response.setSubmittedReviews(performanceReviewRepository
-                .countByCycleIdAndStatus(cycle.getId(), PerformanceReview.ReviewStatus.SUBMITTED).intValue());
-        response.setApprovedReviews(performanceReviewRepository
-                .countByCycleIdAndStatus(cycle.getId(), PerformanceReview.ReviewStatus.APPROVED).intValue());
+        response.setTotalReviews(reviews.size());
+        response.setSubmittedReviews(count(reviews, PerformanceReview.ReviewStatus.SUBMITTED));
+        response.setApprovedReviews(count(reviews, PerformanceReview.ReviewStatus.APPROVED));
 
         return response;
     }
 
     private PerformanceReviewResponse convertReviewToResponse(PerformanceReview review) {
+        return convertReviewsToResponses(List.of(review)).get(0);
+    }
+
+    private List<PerformanceReviewResponse> convertReviewsToResponses(List<PerformanceReview> reviews) {
+        if (reviews.isEmpty()) {
+            return List.of();
+        }
+        Map<String, User> people = userRepository.byId(
+                reviews.stream().map(PerformanceReview::getEmployeeId).toList());
+        Map<String, ReviewCycle> cycles = reviewCycleRepository
+                .findAllById(reviews.stream().map(PerformanceReview::getCycleId).filter(Objects::nonNull).distinct().toList())
+                .stream().collect(Collectors.toMap(ReviewCycle::getId, c -> c));
+        return reviews.stream().map(r -> convertReviewToResponse(r, people, cycles)).toList();
+    }
+
+    private static PerformanceReviewResponse convertReviewToResponse(PerformanceReview review,
+            Map<String, User> people, Map<String, ReviewCycle> cycles) {
         PerformanceReviewResponse response = new PerformanceReviewResponse();
         response.setId(review.getId());
         response.setEmployeeId(review.getEmployeeId());
@@ -484,12 +513,12 @@ public class PerformanceReviewService {
         response.setCreatedAt(review.getCreatedAt());
 
         // Get employee name with fallback
-        userRepository.findById(review.getEmployeeId()).ifPresentOrElse(
+        Optional.ofNullable(people.get(review.getEmployeeId())).ifPresentOrElse(
                 user -> response.setEmployeeName(user.getName()),
                 () -> response.setEmployeeName("Unknown Employee (ID: " + review.getEmployeeId() + ")"));
 
         // Get cycle name
-        reviewCycleRepository.findById(review.getCycleId()).ifPresent(cycle -> response.setCycleName(cycle.getName()));
+        Optional.ofNullable(cycles.get(review.getCycleId())).ifPresent(cycle -> response.setCycleName(cycle.getName()));
 
         return response;
     }

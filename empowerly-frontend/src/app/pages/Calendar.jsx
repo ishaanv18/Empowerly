@@ -98,9 +98,9 @@ function Miscounted({ list, saved }) {
 }
 
 export default function Calendar() {
-  const days = useApi(() => api.leave.days())
+  const days = useApi(() => api.leave.days(), [], { fresh: true })
   const wrong = useApi(() => api.leave.miscounted())
-  const cal = useApi(() => api.calendar.view())
+  const cal = useApi(() => api.calendar.view(), [], { fresh: true })
   return (
     <>
       <PageHead title="Work calendar" note="Payroll and leave use this to count working days. Payrolls that are already filled don’t change until you fill them again." />

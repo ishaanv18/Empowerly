@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { forget } from './api'
 import { clearSession, IDLE_LIMIT, idleFor, readSession, touch, writeSession } from './session'
 
 const Auth = createContext(null)
@@ -31,6 +32,7 @@ export function Providers({ children }) {
   }, [])
   const signOut = useCallback(() => {
     clearSession()
+    forget()
     setUser(null)
   }, [])
 
