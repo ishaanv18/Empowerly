@@ -110,8 +110,12 @@ on('POST /auth/signup', ({ b }) => { if (db.users.some((u) => u.email === b.emai
 on('POST /auth/resend-otp', ({ b }) => { const u = db.users.find((x) => x.email === b.email); if (!u) throw fail('User not found'); if (u.verified) throw fail('User is already verified'); code(b.email); return { message: 'OTP resent successfully!' } })
 on('POST /auth/verify-otp', ({ b }) => { if (db.otp[b.email] !== b.otp) throw fail('Invalid OTP'); const u = db.users.find((x) => x.email === b.email); u.verified = true; delete db.otp[b.email]; return session(u) })
 const seen = (u, action) => db.sess.unshift({ id: id(), userId: u.id, userName: u.name, action, actionType: 'ACCOUNT', ipAddress: '127.0.0.1', timestamp: stamp() })
+let from = {}
+const agentName = (a) => { const f = (l) => l.find(([k]) => a.includes(k))?.[1]; const s = f([['iPhone', 'iPhone'], ['Android', 'Android'], ['Windows', 'Windows'], ['Mac OS X', 'Mac'], ['Linux', 'Linux']]); return `${f([['Edg', 'Edge'], ['Firefox', 'Firefox'], ['Chrome', 'Chrome'], ['Safari', 'Safari']]) || 'a browser'}${s ? ` on ${s}` : ''}` }
 const tried = (u, email, why) => {
-  db.tries.unshift({ id: id(), email, success: !why, failureReason: why, ipAddress: '127.0.0.1', loginTime: stamp(), at: Date.now() })
+  const known = db.tries.filter((t) => t.email === email && t.success && t.device)
+  if (!why && known.length && !known.some((t) => t.device === from.device)) tell([u.id], `New sign-in from ${agentName(from.agent)}. Not you? Reset your password`, '/app/account')
+  db.tries.unshift({ id: id(), device: from.device, email, success: !why, failureReason: why, ipAddress: '127.0.0.1', loginTime: stamp(), at: Date.now() })
   if (!why) return seen(u, 'LOGIN')
   log(u, 'LOGIN', 'USER', u?.id, `Failed sign-in for ${email}: ${why}`, 'FAILURE')
   const n = db.tries.filter((t) => t.email === email && !t.success && Date.now() - t.at < 6e5).length
@@ -223,7 +227,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x')
   const origin = req.headers.origin
   if (ORIGINS.includes(origin)) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Access-Control-Allow-Credentials', 'true') }
-  res.setHeader('Access-Control-Allow-Headers', 'authorization,content-type'); res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'authorization,content-type,x-device'); res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS')
   const send = (status, body) => { res.writeHead(status, { 'Content-Type': Buffer.isBuffer(body) ? 'application/pdf' : typeof body === 'string' ? 'text/plain' : 'application/json' }); res.end(body === undefined ? '' : Buffer.isBuffer(body) || typeof body === 'string' ? body : JSON.stringify(body)) }
   if (req.method === 'OPTIONS') return send(204)
   if (url.pathname === '/ws/info') return send(200, { websocket: true, origins: ['*:*'], cookie_needed: false, entropy: Date.now() % 1e9 })
@@ -239,6 +243,7 @@ const server = http.createServer(async (req, res) => {
       const call = `${m} ${url.pathname.slice(4)}`
       if (STAFF.some((r) => r.test(call))) staff(u)
       if (BOSS.some((r) => r.test(call))) boss(u)
+      from = { device: req.headers['x-device'], agent: req.headers['user-agent'] || '' }
       return send(200, fn({ u, b, q: url.searchParams, a: hit.slice(1).map(decodeURIComponent) }))
     }
     console.log('  No route:', req.method, url.pathname); send(404)

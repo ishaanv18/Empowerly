@@ -32,6 +32,7 @@ public class SecurityMonitoringService {
     private final SecurityAlertRepository securityAlertRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final BellService bell;
 
     private static final Logger logger = LoggerFactory.getLogger(SecurityMonitoringService.class);
 
@@ -55,11 +56,24 @@ public class SecurityMonitoringService {
     }
 
     public void signedIn(User user) {
+        // Looked up before this sign-in is saved, or every browser would already be known
+        safely(() -> {
+            if (newBrowser(key(user.getEmail()), Caller.device())) {
+                bell.tell(List.of(user.getId()), "New sign-in from " + Caller.browserName()
+                        + ". Not you? Reset your password", "/app/account");
+            }
+        });
         safely(() -> {
             LoginAttempt attempt = save(user, user.getEmail(), true, null);
             analyzeLoginPattern(attempt, user);
         });
         recordSession(user, "LOGIN");
+    }
+
+    /** Someone whose browsers are not known yet hears nothing, so the first sign-in is never an alarm. */
+    private boolean newBrowser(String email, String device) {
+        return loginAttemptRepository.existsByEmailAndSuccessTrueAndDeviceNotNull(email)
+                && (device == null || !loginAttemptRepository.existsByEmailAndSuccessTrueAndDevice(email, device));
     }
 
     public void signedOut(String userId) {
@@ -97,6 +111,7 @@ public class SecurityMonitoringService {
         attempt.setFailureReason(reason);
         attempt.setIpAddress(Caller.address());
         attempt.setUserAgent(Caller.browser());
+        attempt.setDevice(Caller.device());
         attempt.setLoginTime(LocalDateTime.now());
         return loginAttemptRepository.save(attempt);
     }

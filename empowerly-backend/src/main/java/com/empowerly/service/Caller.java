@@ -54,4 +54,28 @@ public final class Caller {
         HttpServletRequest r = request();
         return r == null ? null : clean(r.getHeader("User-Agent"), 300);
     }
+
+    /** A random name each browser gives itself. Null when it is missing or not one of ours. */
+    public static String device() {
+        HttpServletRequest r = request();
+        String id = r == null ? null : r.getHeader("X-Device");
+        return id != null && id.matches("[a-f0-9]{32}") ? id : null;
+    }
+
+    /** Such as "Chrome on Windows". Order matters: most browsers also call themselves Chrome or Safari. */
+    public static String browserName() {
+        String agent = browser() == null ? "" : browser();
+        String name = first(agent, "Edg", "Edge", "OPR/", "Opera", "SamsungBrowser", "Samsung Internet", "FxiOS", "Firefox",
+                "Firefox", "Firefox", "CriOS", "Chrome", "Chrome", "Chrome", "Safari", "Safari");
+        String system = first(agent, "iPhone", "iPhone", "iPad", "iPad", "Android", "Android", "Windows", "Windows",
+                "Mac OS X", "Mac", "CrOS", "ChromeOS", "Linux", "Linux");
+        return (name == null ? "a browser" : name) + (system == null ? "" : " on " + system);
+    }
+
+    private static String first(String text, String... signsAndNames) {
+        for (int i = 0; i < signsAndNames.length; i += 2) {
+            if (text.contains(signsAndNames[i])) return signsAndNames[i + 1];
+        }
+        return null;
+    }
 }

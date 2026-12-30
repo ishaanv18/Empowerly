@@ -49,6 +49,7 @@ class SecurityWatchTest {
     @MockBean SecurityAlertRepository alerts;
     @MockBean SessionRecordRepository sessions;
     @MockBean AuditLogRepository audits;
+    @MockBean BellService bell;
     @MockBean Attempts attempts;
 
     private final ObjectMapper json = new ObjectMapper();
@@ -66,6 +67,10 @@ class SecurityWatchTest {
         when(logins.save(any())).thenAnswer(i -> { LoginAttempt a = i.getArgument(0); if (tries.stream().noneMatch(t -> t == a)) tries.add(a); return a; });
         when(logins.findByEmailAndSuccessFalseAndLoginTimeAfter(any(), any())).thenAnswer(i -> tries.stream()
                 .filter(a -> !a.isSuccess() && a.getEmail().equals(i.getArgument(0)) && a.getLoginTime().isAfter(i.getArgument(1))).toList());
+        when(logins.existsByEmailAndSuccessTrueAndDevice(any(), any())).thenAnswer(i -> tries.stream()
+                .anyMatch(a -> a.isSuccess() && a.getEmail().equals(i.getArgument(0)) && i.getArgument(1).equals(a.getDevice())));
+        when(logins.existsByEmailAndSuccessTrueAndDeviceNotNull(any())).thenAnswer(i -> tries.stream()
+                .anyMatch(a -> a.isSuccess() && a.getEmail().equals(i.getArgument(0)) && a.getDevice() != null));
         when(logins.findTop200ByOrderByLoginTimeDesc()).thenAnswer(i -> tries);
         when(alerts.save(any())).thenAnswer(i -> {
             SecurityAlert a = i.getArgument(0);
@@ -180,8 +185,41 @@ class SecurityWatchTest {
         assertTrue(log.stream().anyMatch(a -> a.getAction().equals("LOGOUT") && a.getUserId().equals("me")));
     }
 
+    private void signInFrom(String device, String agent, String password) throws Exception {
+        var r = request(HttpMethod.POST, "/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("email", me.getEmail(), "password", password))).header("User-Agent", agent);
+        if (device != null) r.header("X-Device", device);
+        assertEquals(password.equals(RIGHT) ? 200 : 400, mvc.perform(r).andReturn().getResponse().getStatus());
+    }
+
+    @Test
+    void onlyANewBrowserRingsTheBell() throws Exception {
+        String windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
+        String iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1";
+        String home = "a".repeat(32), stranger = "b".repeat(32), phone = "c".repeat(32);
+        signInFrom(home, windows, RIGHT);
+        signInFrom(home, windows + " updated", RIGHT);
+        signInFrom(stranger, windows, "wrong");
+        verifyNoInteractions(bell);
+
+        // The same kind of browser as at home, but not the same one
+        signInFrom(stranger, windows, RIGHT);
+        verify(bell).tell(List.of("me"), "New sign-in from Chrome on Windows. Not you? Reset your password", "/app/account");
+        signInFrom(stranger, windows, RIGHT);
+        verifyNoMoreInteractions(bell);
+        signInFrom(phone, iphone, RIGHT);
+        verify(bell).tell(List.of("me"), "New sign-in from Safari on iPhone. Not you? Reset your password", "/app/account");
+        // Hiding which browser it is doesn't keep it quiet
+        signInFrom(null, "curl/8", RIGHT);
+        signInFrom("<b>made up</b>", "curl/8", RIGHT);
+        verify(bell, times(2)).tell(List.of("me"), "New sign-in from a browser. Not you? Reset your password", "/app/account");
+
+        assertFalse(call("GET", "/api/security/login-attempts", hr, Map.of()).getContentAsString().contains(home), "HR never sees the browser's name");
+    }
+
     @Test
     void aRecordingProblemNeverBlocksSigningIn() throws Exception {
+        when(logins.existsByEmailAndSuccessTrueAndDeviceNotNull(any())).thenThrow(new RuntimeException("down"));
         when(logins.save(any())).thenThrow(new RuntimeException("down"));
         when(sessions.save(any())).thenThrow(new RuntimeException("down"));
         when(audits.save(any())).thenThrow(new RuntimeException("down"));

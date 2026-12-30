@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { api } from '../../lib/api'
 import { qr } from '../../lib/qr'
@@ -51,10 +53,17 @@ function RecoveryCodes({ codes, onDone }) {
 const TITLE = { setup: 'Confirm it’s you', scan: 'Connect your app', codes: 'Keep your recovery codes', off: 'Turn off two-step sign-in', renew: 'Get new recovery codes' }
 
 export default function Account() {
-  const { user } = useAuth()
+  const { user, signOut } = useAuth()
+  const nav = useNavigate()
   const toast = useToast()
   const mfa = useApi(() => api.account.mfa())
   const team = useApi(() => api.team.view())
+  // Signing out sends people to the sign-in page, so that has to finish before going on to the reset page
+  const resetPassword = () => {
+    api.security.signedOut().catch(() => {})
+    flushSync(signOut)
+    nav('/forgot', { state: { email: user.email } })
+  }
   const [run, busy] = useAction()
   const [step, setStep] = useState(null)
   const [password, setPassword] = useState('')
@@ -83,6 +92,10 @@ export default function Account() {
   return (
     <>
       <PageHead title="Your account" note={`${user.email}. ${words(user.role)}, ${words(user.department)}.${team.data ? (team.data.manager ? ` You report to ${team.data.manager}.` : ' No manager set.') : ''}`} />
+      <Panel title="Password">
+        <p>Your bell tells you when your account is used from a browser it hasn’t seen before. If that wasn’t you, reset your password. It signs out every device.</p>
+        <div className="actions"><Button kind="quiet" onClick={resetPassword}>Reset password</Button></div>
+      </Panel>
       <Panel title="Two-step sign-in" action={mfa.data && <Status value={mfa.data.enabled ? 'ACTIVE' : 'OFF'} label={mfa.data.enabled ? 'On' : 'Off'} />}>
         <Load of={mfa}>
           {(m) => m.enabled ? (

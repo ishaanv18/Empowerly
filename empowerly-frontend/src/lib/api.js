@@ -1,4 +1,4 @@
-import { readSession } from './session'
+import { deviceId, readSession } from './session'
 
 export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080/api').replace(/\/$/, '')
 export const WS_URL = API_URL.replace(/\/api$/, '') + '/ws'
@@ -64,6 +64,7 @@ async function send(method, path, { body, params, blob } = {}) {
       method,
       headers: {
         ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(path.startsWith('/auth/') && { 'X-Device': deviceId() }),
         ...(session && !isPublic && { Authorization: `Bearer ${session.token}` }),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,

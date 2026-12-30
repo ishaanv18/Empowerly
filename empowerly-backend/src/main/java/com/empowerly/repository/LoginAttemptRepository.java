@@ -21,5 +21,9 @@ public interface LoginAttemptRepository extends MongoRepository<LoginAttempt, St
 
     List<LoginAttempt> findTop200ByOrderByLoginTimeDesc();
 
+    boolean existsByEmailAndSuccessTrueAndDevice(String email, String device);
+
+    boolean existsByEmailAndSuccessTrueAndDeviceNotNull(String email);
+
     long countBySuccessFalseAndLoginTimeAfter(LocalDateTime after);
 }
